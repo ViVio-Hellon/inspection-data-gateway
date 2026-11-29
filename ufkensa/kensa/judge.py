@@ -690,6 +690,11 @@ def hizumi_judg(form: Form, name: str, loop_j: str = "", *, move_flag: Optional[
         elif lor_r == "G":
             if cb_g == "":
                 return out
+            if not vbx.is_numeric(cvg):
+                # 2026-11-29(通しの試験で見つけた): 歪の公差(HaHiz/TaHiz)が空のとき、定盤(Z)側は判定しないが、
+                # ゲージ(G)側は数と "" を比べて止まっていた(VBA も型エラー)。Z 側と同じく判定しない
+                out.move_flag = ""
+                return out
             c = vbx.vcompare(vbx.cdbl(tb), cvg)
             if c > 0:
                 color(True)

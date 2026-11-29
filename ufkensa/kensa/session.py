@@ -803,6 +803,12 @@ class Session:
         st = self.state
         st.work_button_tag = "jump" if self.calibration_skip() else ""
         st.proofread_flag = "ok" if self._calibrated() else ""
+        if st.lot != "" and not vbx.is_numeric(st.atu):
+            # 2026-11-29(通しの試験で見つけた): 「設備仕様から外れています」などでロットの寸法・公差が入らなかったのに
+            # 測ると CDbl('') で止まっていた。測定値は入れず、理由を出す
+            self.receive_why = (f"ロット {st.lot} の寸法・公差が入っていません(設備仕様から外れた など)。"
+                                "測定値は入れていません。このラインで検査できるロットか確かめて、登録し直してください")
+            raise Stop(self.receive_why, level=WARN, source="kensa._receive")
         # 入力先が決まらず抜けたとき FlagLabel=0 が残るのは VBA どおり(click("") = UserForm_Click で戻る)
         if st.inp_tag == "" and st.lot != "" and st.work != "" and st.load != Switch.OFF:
             # 2026-11-08: 「〜検査済」の後は、VBA ではフォームの余白を押して次の入力先を決めていた(UserForm_Click)。
