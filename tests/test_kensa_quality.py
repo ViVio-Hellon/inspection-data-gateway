@@ -459,13 +459,15 @@ class ReturnItemTest(unittest.TestCase):
         self.assertEqual(r.uf1["LateralText"], "3.0")
 
     def test_no_match_messages(self) -> None:
-        # 該当なし: 最後に評価した行(管理番号11 ﾀﾞｲｹﾝ)で判定。納入先で外れ → C4 偽 → 「_製造材質」(B27)
+        # 該当なし(2026-12-03 現場の決まり): お客様の名前の決め打ちでなく、表の ラテラルボー=要 の行で
+        # お客様が当たった行の、最初に外れた条件を理由にする。VBA は最後に評価した行で決めて「_製造材質」(B27)
         r = q.db_return_item("ﾆﾎﾝｼﾔﾘﾖｳｾｲｿﾞｳ(ｶ", "x", "K21S", "NP56", "O", 300, 672, 2703)
         self.assertEqual(r.items, "")
-        self.assertEqual(r.uf1["Additional.Caption"], "ﾗﾃﾗﾙﾎﾞｰ検査不要_製造材質")
+        self.assertEqual(r.uf1["Additional.Caption"], "ﾗﾃﾗﾙﾎﾞｰ検査不要_ｻｲｽﾞ厚")       # 300mm は表(〜245)の外
         self.assertEqual(r.uf1["LateralText"], "")
+        self.assertNotIn("Sumisei.Caption", r.uf1)                                      # 住精用の並びにしない
         r = q.db_return_item("K.T.N. CO. LTD", "ﾅﾒｶﾜｱﾙﾐ(ｶ", "H283", "F52S", "R", 10, 1528, 3053)
-        self.assertEqual(r.uf1["Additional.Caption"], "K.T.N ﾗﾃﾗﾙﾎﾞｰ検査不要")
+        self.assertEqual(r.uf1["Additional.Caption"], "ﾗﾃﾗﾙﾎﾞｰ検査不要_納入先")       # 表の ≠ 除外で外れた
 
     def test_lateral_none_lot(self) -> None:
         msgs: list = []
