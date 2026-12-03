@@ -1618,6 +1618,21 @@ function smpScreen(sc) {
   extra(g.diag_label || "対角", g.diag);
   extra(g.diag_kou_label || "直角度", g.diag_kou);
   extra(g.lateral_label || "ラテラル", g.lateral);
+  // 歪(定盤 / ゲージ。フリー反りのときは定盤の欄がフリー反り)。向き(CB)と値
+  const st = sc.strain || { z: [], g: [], cb: {} };
+  const strainRow = (label, list, cbA, cbB) => {
+    if (!list.some((x) => x.visible)) return;
+    const tr = el("tr");
+    tr.append(el("th", "", label));
+    for (const p of pos) {
+      const c = list.find((x) => x.pos === p.key);
+      const a = (st.cb[`CB${p.key}${cbA}`] || {}).value || "", b = (st.cb[`CB${p.key}${cbB}`] || {}).value || "";
+      tr.append(el("td", c && c.visible ? "" : "off", c && c.visible ? `${a}${b} ${c.value || "□"}` : ""));
+    }
+    t.append(tr);
+  };
+  strainRow(sc.tolerance.flatnes_text ? "定盤歪(ﾌﾘｰｿﾘ)" : "定盤歪", st.z, 1, 2);
+  strainRow("ゲージ歪", st.g, 3, 4);
   const facts = [
     `作業 ${sc.work || "-"}`,
     sc.yama_visible ? `山数 ${sc.yama || "-"}` : "",
@@ -1625,6 +1640,8 @@ function smpScreen(sc) {
     sc.inspe_butt.visible ? `ボタン「${sc.inspe_butt.caption}」` : "",
     sc.ken_h.length ? `検入高さの欄 ${sc.ken_h.length}` : "",
     sc.tolerance.flatnes_text, sc.tolerance.additional,
+    sc.tolerance.lateral_text ? `ラテラル公差 ${sc.tolerance.lateral_text}` : "",
+    sc.tolerance.taik ? `直角度等級 ${sc.tolerance.taik}` : "",
   ].filter(Boolean).join(" ・ ");
   return [el("p", "smp__facts", facts), t];
 }

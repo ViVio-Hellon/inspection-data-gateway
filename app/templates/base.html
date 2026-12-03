@@ -88,7 +88,8 @@
       <li>
         {# 2行。名前だけでは「倉庫連携」が何をする画面か押すまで分からない。
            説明はサーバが持つ(`shell.NavItem.note`) #}
-        <a href="{{ item.url }}" {% if item.key == active %}aria-current="page"{% endif %}>
+        <a href="{{ item.url }}" {% if item.key == active %}aria-current="page"{% endif %}
+           {% if item.blocked %}aria-disabled="true" data-blocked="{{ item.blocked }}" title="{{ item.blocked }}"{% endif %}>
           <span class="n" aria-hidden="true">{{ loop.index }}</span>
           <span class="rail__text">
             <b class="label">{{ item.label }}</b>

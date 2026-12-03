@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, redirect, render_template
 
 from ufkensa.kensa import zenkasho_session
 from ufkensa.logging_utils import get_logger
@@ -38,6 +38,10 @@ OPS: dict[str, tuple[str, tuple[str, ...]]] = {
 
 @bp.get("/zenkasho")
 def page():
+    # 2026-12-03: 管理者でなければ、検査員を登録していないと行けない(検査の画面へ戻して理由を出す)
+    from ..shell import worker_gate
+    if worker_gate():
+        return redirect("/kensa?need=worker")
     return render_template("zenkasho.html", **shell_context("zenkasho"))
 
 

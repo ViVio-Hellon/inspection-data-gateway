@@ -157,13 +157,19 @@ def build_state(p: Pattern) -> tuple[KensaState, SampleHooks]:
         layout.select_work(s, name, h)
         if name == "厚板" and p.at == "2" and s.at_butt_visible and s.at_butt_caption == "厚2ヵ所":
             layout.at_butt_click(s, h)
-    # ロットの引当で「要」になったときと同じ表示(layout._lselect_allocations)
+    # ロットの引当で「要」になったときと同じ表示(layout._lselect_allocations)と、ロットから来る値
+    # (2026-12-03: 帳票はこの値で ラテラルボー/直角度 の列・フリー反りの見出しを出し分ける。wiring.apply_reflect と同じ)
     if p.lateral:
         layout.lselect_lateral(s, s.ken_no_caption[:1])
+        s.lateral_grade = "2"
+        s.lateral_text, s.lateral_text_tag, s.lateral_text_colored = "2.0", "有", True
     if p.right:
-        layout.right_angle_display(s, s.ken_no_caption[:1])
+        layout.right_angle_display(s, s.ken_no_caption[:1])           # VBA どおり(欄が開くのは 住精・R115・強制)
+        s.taik = "3"
+        s.v("TaikText").value = "3.0"
     if p.free:
         s.flatnes_text = "ﾌﾘｰｿﾘ要"
+        s.huris = "2.0"
     return s, h
 
 
@@ -189,11 +195,24 @@ def fill_values(s: KensaState) -> int:
             if cell.get("name") and cell["visible"] and cell.get("enabled", True):
                 s.cells[cell["name"]].value = _sample_value(row["label"], s)
                 n += 1
-    for d in (s.diag, s.lateral):
+    for d, val in ((s.diag, _sample_value("対角", s)), (s.lateral, "1.0"), (s.diag_kou, "0.5")):
         for pos, c in d.items():
             if c.visible and c.enabled:
-                c.value = "1.0" if d is s.lateral else _sample_value("対角", s)
+                c.value = val
                 n += 1
+    # 歪(定盤・ゲージ。見えている位置だけ。向きは 幅・上)
+    shown = {pp["key"] for pp in v["grid"]["positions"] if pp["visible"]}
+    for pos, z in s.strain_z.items():
+        if pos not in shown:                                 # 画面に出ていない位置(4 山でない F など)は入れない
+            continue
+        g = s.strain_g.get(pos)
+        cb = s.strain_cb
+        if z.visible:
+            cb[f"CB{pos}1"].value, cb[f"CB{pos}2"].value, z.value = "幅", "上", "0.30"
+            n += 1
+        if g is not None and g.visible:
+            cb[f"CB{pos}3"].value, cb[f"CB{pos}4"].value, g.value = "幅", "上", "0.20"
+            n += 1
     # 検入高さ: 山数ぶん(山数が無い作業は 1 山)。帳票の「検入高さ(mm)」に出る
     yama = int(vbx.val(s.yama)) if vbx.is_numeric(s.yama) else 1
     for i in range(1, max(1, min(yama, 6)) + 1):

@@ -1016,6 +1016,7 @@ def _sample_screen(v: dict) -> dict:
     return {"grid": g, "work": h["work"], "yama": h["yama"], "yama_visible": h["yama_visible"],
             "at_butt": h["at_butt"], "inspe_butt": h["inspe_butt"],
             "ken_h": [k for k in v["ken_h"] if k.get("visible")],
+            "strain": v["strain"],
             "tolerance": {k: v["tolerance"].get(k, "") for k in ("lateral_text", "flatnes_text", "additional", "taik")}}
 
 

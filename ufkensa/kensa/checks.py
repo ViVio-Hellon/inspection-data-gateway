@@ -1667,4 +1667,21 @@ def small_number_count(tb: int, uf: Uf1, lot_rows: Optional[Sequence[Sequence[ob
         ch.vis(["CBH", "DBH", "EBH", "UBH", "TSU", "TSC", "TSD", "TSE", "TEU", "TEC", "TED", "TEE"], False)
         if show_late:
             ch.vis(["LateralU", "LateralC", "LateralD", "LateralE"], False)
+    if show_late:
+        _lateral_by_sheets(ch, uf)
     return ch
+
+
+#: 2026-12-03(現場の声。VBA の不具合): 少枚数のラテラルボーは「枚数」に合わせる(最大 3)。VBA は検査回数で欄を出し、
+#: 枚数 1 なのに 3 か所の検査を求めていた(無い板を測らせる)。枚数 1→1 欄・2→2 欄・3 以上→3 欄
+LATERAL_MAX = 3
+
+
+def _lateral_by_sheets(ch: ScreenChanges, uf: Uf1) -> None:
+    sheets = uf.t("KenHBox7")
+    if not vbx.is_numeric(sheets):
+        return
+    want = max(1, min(LATERAL_MAX, int(vbx.val(sheets))))
+    shown = [p for p in POSITIONS[:5] if ch.visible.get(lateral_name(p), False)]
+    for p in shown[want:]:
+        ch.visible[lateral_name(p)] = False

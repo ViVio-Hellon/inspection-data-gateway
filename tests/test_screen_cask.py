@@ -160,6 +160,23 @@ class CaskScreenTest(SessionBase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("判定板NO", r.get_data(as_text=True))
 
+    def test_worker_gate(self) -> None:
+        """2026-12-03: 管理者でなければ、検査員を登録していないとキャスク・全ヵ所へは行けない。"""
+        from ufkensa import auth
+        with mock.patch.object(auth, "can_edit", return_value=False), \
+                mock.patch.object(cask_session.CaskSession, "need_worker", return_value=True):
+            for url in ("/cask", "/zenkasho"):
+                r = self.c.get(url, headers=self.h)
+                self.assertEqual((r.status_code, r.headers.get("Location", "").endswith("/kensa?need=worker")), (302, True), url)
+            page = self.c.get("/kensa", headers=self.h).get_data(as_text=True)
+            self.assertIn('data-blocked="検査員の登録が要ります', page)
+        with mock.patch.object(auth, "can_edit", return_value=True), \
+                mock.patch.object(cask_session.CaskSession, "need_worker", return_value=True):
+            self.assertEqual(self.c.get("/cask", headers=self.h).status_code, 200)     # 管理者は行ける
+        with mock.patch.object(auth, "can_edit", return_value=False):
+            self.assertFalse(self.cs.need_worker())                                    # setUp で登録済み
+            self.assertEqual(self.c.get("/cask", headers=self.h).status_code, 200)
+
     def test_page_and_state(self) -> None:
         r = self.c.get("/cask", headers=self.h)
         self.assertEqual(r.status_code, 200)
