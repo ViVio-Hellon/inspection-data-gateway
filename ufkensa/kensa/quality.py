@@ -1584,6 +1584,42 @@ def _ratefuri_old(ta: Sequence[Sequence[Any]], C: dict[str, int], args: tuple) -
     return matching, [c[4], c[6], c[7], c[8]]
 
 
+#: 該当なしの理由(条件の順。VBA の文言の形「ﾗﾃﾗﾙﾎﾞｰ検査不要_○○」)
+_NEAR_MISS_STEPS = ("納入先", "取引先", "用途コード", "製造材質", "製造調質", "ｻｲｽﾞ厚", "ｻｲｽﾞ幅", "ｻｲｽﾞ丈")
+
+
+def lateral_near_miss(ta: Sequence[Sequence[Any]], C: dict[str, int], args: tuple) -> str:
+    """表に当たらなかったときの「ﾗﾃﾗﾙﾎﾞｰ検査不要_<外れた条件>」(2026-12-03)。
+
+    ラテラルボー=要 の行のうち、お客様の列(納入先・取引先)に名前が書いてあり、そのどちらかが当たった行を候補にし、
+    いちばん先まで条件を満たした行の、最初に外れた条件を理由にする(納入先の除外 ≠ で外れたときは「納入先」)。
+    お客様が当たる行が無ければ ""(ラテラルボーに関係ないお客様)。
+    """
+    nou, tori, youtc, zai, tyou, atu, haba, take = args
+    best, best_n = "", -1
+    for r in ta:
+        if not veq(cell(r, C["ラテラルボー"]), "要", VAR, STR):
+            continue
+        cust = []
+        for col, val in (("納入先", nou), ("取引先", tori)):
+            text = vstr(cell(r, C[col])).strip()
+            # 名前の書いてある列だけ(「≠○○」の除外だけの列は、どのお客様にも当たるので数えない)
+            if any(x.strip() and not x.strip().startswith("≠") for x in text.split(",")):
+                cust.append(check_condition(r, C[col], val))
+        if not any(cust):
+            continue
+        checks = (check_condition(r, C["納入先"], nou), check_condition(r, C["取引先"], tori),
+                  check_condition(r, C["用途コード"], youtc), check_condition(r, C["製造材質"], zai),
+                  check_condition(r, C["製造調質"], tyou),
+                  check_thickness(r, C["厚下"], C["厚上"], C["製造板厚"], atu, same_precision=True),
+                  check_width(r, C["幅下"], C["幅上"], C["製造板幅"], haba, same_precision=True),
+                  check_width(r, C["丈下"], C["丈上"], C["製造板丈"], take, same_precision=True))
+        n = next((i for i, ok in enumerate(checks) if not ok), len(checks))
+        if n < len(checks) and n > best_n:
+            best_n, best = n, "ﾗﾃﾗﾙﾎﾞｰ検査不要_" + _NEAR_MISS_STEPS[n]
+    return best
+
+
 #: 該当なしの文言(材質・厚・幅・丈)を決める目印のルール(表の列の最初の列)
 _RATEFURI_ANCHORS = ("製造材質", "厚下", "幅下", "丈下")
 
@@ -1656,32 +1692,15 @@ def db_return_item(nou: str, tori: str, youtc: str, zai: str, tyou: str, atu: fl
 
     additional = additional_caption
     if not matching:
-        # 該当なし: 最後に評価した行の Conditions で文言を決める(QP:1276-1306)
-        if vbx.like(nou, "*ﾆﾎﾝｼﾔﾘﾖｳｾｲｿﾞｳ*"):
-            u["Sumisei.Caption"] = nou
-            if not vbx.like(additional, "*ﾗﾃﾗﾙﾎﾞ-追記公差あり*"):
-                if not c[0]:
-                    text = "ﾗﾃﾗﾙﾎﾞｰ検査不要_製造材質"
-                elif not c[1]:
-                    text = "ﾗﾃﾗﾙﾎﾞｰ検査不要_ｻｲｽﾞ厚"
-                elif not c[2]:
-                    text = "ﾗﾃﾗﾙﾎﾞｰ検査不要_ｻｲｽﾞ幅"
-                elif not c[3]:
-                    text = "ﾗﾃﾗﾙﾎﾞｰ検査不要_ｻｲｽﾞ丈"
-                else:
-                    text = ""
-                if text:
-                    u["Additional.Caption"] = text
-                    u["LateralText"] = ""
-                    additional = text
-        if vbx.like(tori, "ﾅﾒｶﾜｱﾙﾐ(ｶ*"):
-            u["Sumisei.Caption"] = nou
-            if vbx.like(nou, "*K.T.N. CO. LTD*"):
-                u["Additional.Caption"] = "K.T.N ﾗﾃﾗﾙﾎﾞｰ検査不要"
+        # 該当なし(2026-12-03 現場の決まり): VBA は特定のお客様(4 社)を名前で決め打ちして
+        # 「検査不要」の理由を出し、住精用の並びにしていた。今は表そのものから:「お客様(納入先・取引先)は当たったが
+        # ほかの条件で外れた ラテラルボー=要 の行」を探し、外れた条件を理由にする。並びは住精にしない(要ではないので)
+        if not vbx.like(additional, "*ﾗﾃﾗﾙﾎﾞ-追記公差あり*"):
+            text = lateral_near_miss(ta, C, args)
+            if text:
+                u["Additional.Caption"] = text
                 u["LateralText"] = ""
-            if vbx.like(nou, "ﾆﾎﾝﾊﾂｼﾞﾖｳ*"):
-                u["Additional.Caption"] = "ﾆﾎﾝﾊﾂｼﾞﾖｳ ﾗﾃﾗﾙﾎﾞｰ検査不要"
-                u["LateralText"] = ""
+                additional = text
         return out
 
     hit = _hit_rows(ta, C["管理番号"], matching)
