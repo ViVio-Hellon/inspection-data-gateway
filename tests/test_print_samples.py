@@ -30,6 +30,21 @@ class PrintSamplesTest(unittest.TestCase):
         self.assertIn("SAMPLE0", base.html)
         self.assertIn("500.0", ps.make(ps.Pattern(work="N(薄板)", yama="2")).html)   # 検入高さ 2 山ぶん
 
+    def test_options_change_print(self) -> None:
+        """2026-12-03(現場の声): ラテラルボー有・直角度有・フリー反り有 で帳票が変わること。"""
+        import re
+        cells = lambda h: re.findall(r">([^<>]+)</td>", h)            # noqa: E731
+        base = cells(ps.make(ps.Pattern(work="H(厚板)")).html)
+        lat = cells(ps.make(ps.Pattern(work="H(厚板)", lateral=True)).html)
+        self.assertIn("ﾗﾃﾗﾙﾎﾞｰ", lat)
+        self.assertNotIn("ﾗﾃﾗﾙﾎﾞｰ", base)
+        self.assertIn("1.0/L", lat)
+        right = cells(ps.make(ps.Pattern(work="H(厚板)", right=True)).html)
+        self.assertIn("3.0", right)                                      # 直角度の公差
+        free = ps.make(ps.Pattern(work="H(厚板)", free=True))
+        self.assertIn("ﾌﾘｰｿﾘ", cells(free.html))
+        self.assertTrue(any(z.get("visible") and z.get("value") for z in free.screen["strain"]["z"]))
+
     def test_bad_work(self) -> None:
         with self.assertRaises(ValueError):
             ps.Pattern.from_dict({"work": "無い作業"})

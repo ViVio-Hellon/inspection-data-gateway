@@ -305,6 +305,14 @@ class CaskSession(SubInspectionCommon):
             self._env = wiring.Env(store=self.store, now=self.now, facility=self.facility, write_logs=self.write_logs)
         return self._env
 
+    def need_worker(self) -> bool:
+        """検査員の登録が要るか(2026-12-03。キャスク・全ヵ所へ行けるかを決める)。読むだけ。"""
+        with self._lock:
+            uf1 = self.uf1_state()
+            if uf1 is None or not getattr(uf1, "line_name", ""):
+                return True
+            return bool(self._registered(uf1))
+
     def uf1_state(self) -> Any:
         """通常検査(UF1)の状態。読むだけ(ライン名・検査員の登録・DBflag)。"""
         if self._uf1 is not None:

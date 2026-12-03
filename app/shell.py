@@ -22,6 +22,7 @@ class NavItem:
     badge: str = ""
     badge_kind: str = "todo"
     ready: bool = True
+    blocked: str = ""          # 2026-12-03: 行けない理由(空なら行ける)
 
 
 # 画面の並び。上から、ふだん使う順(A案「計測コックピット」が中心。D6)
@@ -55,8 +56,25 @@ PENDING_SCREENS: dict[str, tuple[str, str, str]] = {
 }
 
 
+#: 検査員の登録が要る画面(2026-12-03 現場の声: 管理者でなければ、検査員を登録していないと行けない)
+NEED_WORKER_SCREENS = frozenset({"cask", "zenkasho"})
+NEED_WORKER_TEXT = "検査員の登録が要ります(検査の画面でカードを読んでください)"
+
+
+def worker_gate() -> str:
+    """キャスク・全ヵ所へ行けない理由。管理者(Administrator)・検査員登録済みなら ""。"""
+    try:
+        from ufkensa import auth
+        if auth.can_edit():
+            return ""
+        from ufkensa.kensa import cask_session
+        return NEED_WORKER_TEXT if cask_session.get().need_worker() else ""
+    except Exception:                                   # noqa: BLE001 - 決められなければ止めない(画面側でも確かめる)
+        return ""
+
+
 def nav_items(mode: str = modes.DEFAULT,
-              badges: Optional[dict[str, tuple[str, str]]] = None) -> list[NavItem]:
+              badges: Optional[dict[str, tuple[str, str]]] = None, *, gate: str = "") -> list[NavItem]:
     badges = badges or {}
     items = []
     for key, label, url, note in NAV:
@@ -64,8 +82,11 @@ def nav_items(mode: str = modes.DEFAULT,
         badge, kind = badges.get(key, ("", "todo"))
         if not ready and not badge:
             badge, kind = "準備中", "todo"
+        blocked = gate if key in NEED_WORKER_SCREENS else ""
+        if blocked and not badge:
+            badge, kind = "検査員登録", "todo"
         items.append(NavItem(key=key, label=label, url=url, note=note,
-                             badge=badge, badge_kind=kind, ready=ready))
+                             badge=badge, badge_kind=kind, ready=ready, blocked=blocked))
     return items
 
 
@@ -125,7 +146,7 @@ def shell_context(active: str, *,
             badges["settings"] = ("ライン未設定", "todo")
     return {
         "active": active,
-        "nav": nav_items(mode, badges),
+        "nav": nav_items(mode, badges, gate=worker_gate()),
         "mode": mode,
         "display_name": config["DISPLAY_NAME"],
         "version_label": app_config.version_label(),

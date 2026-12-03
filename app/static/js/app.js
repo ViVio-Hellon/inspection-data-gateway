@@ -127,3 +127,16 @@ wireShell();
 nav.start({ onSwap: wireShell });
 
 export { api, toast, toastError };
+
+// 2026-12-03(現場の声): 管理者でなければ、検査員を登録していないとキャスク・全ヵ所へは行けない。
+// レールの行けない画面は押しても移らず、理由を出す(サーバも検査の画面へ戻す)
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest(".rail a[data-blocked]");
+  if (!a) return;
+  e.preventDefault();
+  e.stopPropagation();
+  import("./toast.js").then(({ toast }) => toast(a.dataset.blocked, "warn")).catch(() => {});
+}, true);
+if (new URLSearchParams(location.search).get("need") === "worker") {
+  import("./toast.js").then(({ toast }) => toast("キャスク・全ヵ所は、検査員の登録が要ります(検査の画面でカードを読んでください)", "warn")).catch(() => {});
+}
