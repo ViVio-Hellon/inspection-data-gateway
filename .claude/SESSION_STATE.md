@@ -8,7 +8,7 @@
 - 本番ではまだ使わない(仕上がるまで)。ユーザーがライン PC で試し、気づいたことを直していく段階。
 
 ## 完了した作業
-- PR #63〜#135 まで main に入れた(0.3.25)。0.3.26 作業中。GitHub は gh api(REST)で(MCP の github は無くなった)。
+- PR #63〜#135 まで main に入れた(0.3.25)。0.3.27 作業中。GitHub は gh api(REST)で(MCP の github は無くなった)。
 - 0.3.2: 最小化して放置→「バックエンドに接続できません」から戻らない件(Edge の同じ相手 6 本の通り道が詰まる)。api.js に時間の上限・abortAll、health.js で約1分で読み込み直し。
 - 0.3.3: 測定:公差 80:20/外観は押すだけで複数選択(不良は1つ)/Min/Max が何もしない時に理由を出しタブへ移る/保守 測定機器ID の受信記録で画面が飛ばない/Aインプットを Min/Max 無しでは開けない(Test でも)・上 Auto(情報)/下 Manual(入力)・高さNG で測り直しを促す・「前回」列。
 - 0.3.4: 保守「出力の確認」(Aインプット CSV・hostsend / 検査結果 PDF / 検査結果 CSV / 梱包検査ﾃﾞｰﾀ の最後の行。見るだけ。output_check.py)と「アイカスのライン」(伝送用ファイル 表「アイカスラインコード」。既定 = VBA の LinConv。icas_lines.py)。
@@ -34,6 +34,7 @@
 - 0.3.24: 1 連の流れの試験 tests/test_flow_patterns.py(HTTP で カード→ロット→作業→山数・厚2ヵ所・検入→次に測る に従って全部測る→歪 A/B・外観・ラテラル・検入高さ→Min/Max(見えている位置の範囲)→印刷前チェック→印刷・保存→新規。厚板 H・少枚数(高さ 30)・スラブ(Test)・耳付(耳用に保存)・薄板 1〜4 山(LVC)。マイクロは設備の機器で)。見つけた不具合: スラブ両方ゲージで歪の公差が空だと G 側が TypeMismatch(judge.hizumi_judg、Z 側と同じく判定しない)/設備仕様 NG でロットの寸法が入らないまま測ると CDbl('') で止まる(session._receive で理由を出して断る)。
 - 0.3.25: 管理者でなく検査員未登録ならキャスク・全ヵ所へ行けない(shell.worker_gate・レールは灰色+理由、URL は /kensa?need=worker へ。cask_session.need_worker)/少枚数のラテラルボー欄は枚数に合わせる(最大 3。checks._lateral_by_sheets。VBA は検査回数で出していた)/帳票の見本: ラテラル有はロットのラテラル公差(lateral_text_tag 有)も入れて帳票に列が出る、直角度有は VBA どおり(欄が開くのは 住精・R115・強制。公差 3.0 は出る)、フリー反り有は huris・歪の値も入れる、画面に歪の行。
 - 0.3.26(現場の決まり): 直角度は 品質基準「ラテフリ直角」の 直角度=要(JudgeLotAllocations need_right)に従う。画面 layout.right_need_display(L10+対角のある位置の DiagXKou)、少枚数 checks.small_number_count(need_right)、帳票 snap.right_need → J=直角度・K=ラテラルボー(VBA の R115 決め打ちと U10 の列消しをやめた)。golden は right_need:false の追加だけ(12 か所、説明済み)。
+- 0.3.27: 決め打ちの洗い出し。用途 R115 の決め打ちを state.cache.right_need(ラテフリ直角 の 直角度=要)に置換: layout の直角度欄を隠す所・薄板3山の DiagU/DKou、checks 印刷前チェックの直角度(L10 が出ているとき)・少枚数、report_model の列。フリー反りは表どおり(決め打ち無し)。ラテラルの要否・公差(数/別表A 白銅滑川/別表B 日車)も表どおり。残り: quality.dbreturn_item の『該当なし』で 日本車輌・ナメカワ・K.T.N・日本発条 を名前で書いている所(Sumisei.Caption と 検査不要の文言)→ ユーザーに確認中。
 - Claude Code の圧縮対策(この SESSION_STATE.md と .claude/hooks/session_state.py、.claude/settings.json の PreCompact / SessionStart hook)。
 
 ## 未完了の作業

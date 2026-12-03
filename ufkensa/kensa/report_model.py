@@ -972,7 +972,7 @@ def print_transfer(store: LocalStore, snap: KensaSnapshot, env: PrintEnv) -> Pri
     sh.put_range(19, 16, late)                                  # ラテラルボー
     sh.replace(12, 5, 17, 5, "_", "")
     sh.replace(12, 6, 17, 6, "_", "")
-    if snap.youto == "R115" or snap.right_need:               # 2026-12-03: ラテフリ直角 で 直角度=要 も
+    if snap.right_need:                                         # 2026-12-03: ラテフリ直角 で 直角度=要(VBA は 用途 R115)
         sh.put_range(19, 18, angle)
     sh.put_range(12, 3, vi)                                     # 外観
     for r in range(12, 18):
@@ -1290,6 +1290,8 @@ def _lateral_columns(sh: XSheet, n: str, snap: KensaSnapshot, env: PrintEnv, ng_
     late = env.lateral_check
     extreme = snap.kind == "極厚"
     slab = snap.kind == "スラブ"
+    # 直角度は上の right_need の分岐で出す。ここから下の 用途 R115 の決め打ち(直角度の列を写す)はやめる(2026-12-03)
+    r115 = False
     lat_on = (snap.sumisei != "" and ng_temp != "検査不要") or flag_color or snap.lateral_text_tag == "有"
     if snap.right_need and not extreme and not slab:
         # 2026-12-03(現場の決まり): 直角度は 品質基準「ラテフリ直角」で 要 なら印刷する(VBA は 用途 R115 の決め打ちで、
@@ -1314,7 +1316,7 @@ def _lateral_columns(sh: XSheet, n: str, snap: KensaSnapshot, env: PrintEnv, ng_
                 sh.border(r, 2, r, 10, "bottom", linestyle="continuous")
     elif lat_on:
         if not extreme and not slab:
-            if snap.youto == "R115":
+            if r115:
                 sh.copy(18, 16, 24, 16, 18, 11)
                 sh.copy(18, 18, 24, 18, 18, 10)
                 sh.borders_all(18, 12, 24, 14, linestyle="none")
@@ -1323,7 +1325,7 @@ def _lateral_columns(sh: XSheet, n: str, snap: KensaSnapshot, env: PrintEnv, ng_
                 sh.clear_contents(18, 10, 24, 14)
                 sh.borders_all(18, 10, 23, 14, linestyle="none")
                 sh.clear_contents(18, 10, 23, 14)
-            if snap.youto != "R115":
+            if not r115:
                 sh.copy(18, 16, 24, 16, 18, 10)
                 sh.borders_all(18, 11, 24, 14, linestyle="none")
                 sh.clear_contents(18, 11, 24, 14)
@@ -1332,7 +1334,7 @@ def _lateral_columns(sh: XSheet, n: str, snap: KensaSnapshot, env: PrintEnv, ng_
                 sh.border(24, 9, 24, 11, "top", linestyle="dot")
                 sh.border(24, 9, 24, 11, "bottom", weight="medium")
                 sh.heights[24] = sh.heights.get(23, 23.25)
-                if snap.youto != "R115":
+                if not r115:
                     sh.border(24, 11, 24, 11, "top", linestyle="none")
                     sh.border(24, 11, 24, 11, "bottom", linestyle="none")
             if n == "厚板":
@@ -1351,7 +1353,7 @@ def _lateral_columns(sh: XSheet, n: str, snap: KensaSnapshot, env: PrintEnv, ng_
             sh.borders_all(18, 10, 23, 14, linestyle="none")
             sh.clear_contents(18, 10, 23, 14)
         if snap.lateral_text_backcolor == RGB_FLAG and snap.lateral_text_backstyle == 1:
-            if late == "" and snap.youto != "R115":
+            if late == "" and not r115:
                 if not extreme and not slab:
                     sh.clear_contents(18, 10, 24, 14)
                     sh.borders_all(18, 10, 23, 14, linestyle="none")

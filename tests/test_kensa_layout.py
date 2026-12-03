@@ -465,6 +465,7 @@ class EventsTest(QuirkCase):
 
     def test_right_angle_and_lateral(self) -> None:
         s = KensaState(yama="3", youto="R115", sumisei="")
+        s.cache.right_need = True                           # 2026-12-03: R115 の決め打ちでなく ラテフリ直角 の 要
         layout.right_angle_display(s, "N")
         self.assertTrue(s.diag_kou["U"].visible and s.diag["U"].enabled)
         self.assertFalse(s.diag_kou["F"].visible)

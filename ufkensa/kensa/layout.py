@@ -153,6 +153,7 @@ def clear_lselect_cache(state: KensaState) -> None:
     c.ord_atu = 0.0
     c.c_course = ""
     c.skip_lot_not_found_msg = True
+    c.right_need = False
 
 
 # ------------------------------------------------------------------
@@ -234,7 +235,7 @@ def six_display(state: KensaState, n: str, hooks: Hooks) -> None:
         for p in FIVE:
             _show(state, visual_up_name(p), True)
             _show(state, visual_under_name(p), True)
-        if state.youto != "R115":
+        if not state.cache.right_need:                   # 2026-12-03: VBA は 用途 R115 の決め打ち
             _show(state, "L10", False)
             for p in FIVE:
                 _show(state, kou_name(p), False)
@@ -493,13 +494,13 @@ def right_angle_display(state: KensaState, n: str, count: str = "") -> None:
         _show(state, "DiagFKou", True)
     if n in ("N", "K", "T", "S", "F"):
         if variant_eq(state.yama, 3):
-            if state.youto == "R115":
+            if state.cache.right_need:                   # 2026-12-03: VBA は 用途 R115 の決め打ち
                 _show(state, "DiagUKou", True)
                 _show(state, "DiagDKou", True)
             _show(state, "DiagU", True, True)
             _show(state, "DiagD", True, True)
         elif variant_eq(state.yama, 2) or variant_eq(state.yama, 1):
-            if state.youto == "R115":
+            if state.cache.right_need:
                 _show(state, "DiagUKou", False)
                 _show(state, "DiagDKou", False)
             _show(state, "DiagU", False, False)
@@ -520,6 +521,7 @@ def right_need_display(state: KensaState, n: str) -> None:
     VBA の RightAngleDisplay は、表を作る前の決め打ち(住精・用途 R115・強制 のときだけ欄を開く)のままだった。
     表の 直角度 列が要否を決めるので、要なら欄を開く(住精・R115 も表の行で要になる)。対角の出し分けは VBA どおり。
     """
+    state.cache.right_need = True
     right_angle_display(state, n)
     _show(state, "L10", True)
     for p in FIVE:
@@ -907,7 +909,7 @@ def _lselect_common_cells(state: KensaState) -> None:
         _show(state, visual_up_name(p), True)
         _show(state, visual_under_name(p), True)
         _show(state, bh_name(p), True)
-    if state.youto != "R115":
+    if not state.cache.right_need:                       # 2026-12-03: VBA は 用途 R115 の決め打ち
         _show(state, "L10", False)
         for p in FIVE:
             _show(state, kou_name(p), False)
@@ -1050,10 +1052,12 @@ def _lselect_allocations(state: KensaState, hooks: Hooks, info: LSelectInfo) -> 
     """段 8: Lot情報履歴の引当ごとの判定(ラテラル・直角度・フリーソリ。1 件でも要なら要)。"""
     safe = _safe
     rows = safe(hooks.get_lot_info, state, state.lot)
+    state.cache.right_need = False
     if rows is not None:
         alloc = LotAllocation()
         info.allocation = alloc
         safe(judge_lot_allocations, state, rows, hooks, alloc)
+        state.cache.right_need = alloc.need_right
         if alloc.need_lateral:
             safe(lselect_lateral, state, alloc.ken_no)
         if alloc.need_right:

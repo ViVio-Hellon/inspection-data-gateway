@@ -1218,7 +1218,8 @@ def print_precheck(uf: Uf1, dist: Optional[WorkDist]) -> PrecheckResult:
         return PrecheckResult(ab, "UF1:3684", cleared)
     if rate != "" and (sumisei_ok and vbx.instr(uf.t("Additional"), "ﾗﾃﾗﾙﾎﾞｰ検査不要") == 0):
         return PrecheckResult(rate + ":ﾗﾃﾗﾙﾎﾞｰ入力なし", "UF1:3689", cleared)
-    if chokkaku != "" and uf.t("Youto") == "R115":
+    # 2026-12-03(現場の決まり): 直角度の入力を求めるのは、直角度の欄が出ているとき(ラテフリ直角 で 要)。VBA は 用途 R115
+    if chokkaku != "" and uf.vis("L10"):
         return PrecheckResult(chokkaku + ":直角度入力なし", "UF1:3694", cleared)
     if gaikan != "":
         return PrecheckResult(gaikan + ":外観入力なし", "UF1:3699", cleared)
@@ -1608,7 +1609,7 @@ def small_number_count(tb: int, uf: Uf1, lot_rows: Optional[Sequence[Sequence[ob
         ch.vis(["L11"] + [lateral_name(p) for p in rows5], False)     # 前ロットの表示を残さない
     # 2026-12-03(現場の決まり): 直角度の欄は 品質基準「ラテフリ直角」の 直角度=要(need_right)で開く。
     # VBA は表を作る前の決め打ちで 用途 R115 のときだけだった(R115 も表の行で要になる)
-    r115 = uf.t("Youto") == "R115" or bool(need_right)
+    r115 = bool(need_right)                       # VBA は 用途 R115 の決め打ち
     kou = [kou_name(p) for p in rows5]
     if r115:
         ch.vis(["L10"] + kou, True)
