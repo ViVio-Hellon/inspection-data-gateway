@@ -25,3 +25,13 @@ class SmallLateralTest(unittest.TestCase):
 
     def test_no_sheets_keeps_previous(self) -> None:
         self.assertEqual(lateral_count("", 3), 3)       # 枚数が空なら今までどおり(検査回数で)
+
+
+class SmallRightTest(unittest.TestCase):
+    def test_right_need_opens_kou(self) -> None:
+        """2026-12-03: 少枚数の直角度の欄も ラテフリ直角 の 要(need_right)で開く(VBA は 用途 R115 だけ)。"""
+        st = KensaState(line_name="Test", lot="LOT0001", atu="10", hab="1000", tak="2000", youto="H207")
+        off = checks.small_number_count(3, wiring.to_uf1(st), [], lambda *a: "", need_lateral=False)
+        on = checks.small_number_count(3, wiring.to_uf1(st), [], lambda *a: "", need_lateral=False, need_right=True)
+        self.assertFalse(off.visible.get("L10", False))
+        self.assertTrue(on.visible.get("L10", False))

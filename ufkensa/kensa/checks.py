@@ -1549,7 +1549,8 @@ DbReturnItem = Callable[[str, str, str, str, str, float, float, float], str]
 
 
 def small_number_count(tb: int, uf: Uf1, lot_rows: Optional[Sequence[Sequence[object]]],
-                       db_return_item: DbReturnItem, need_lateral: Optional[bool] = None) -> ScreenChanges:
+                       db_return_item: DbReturnItem, need_lateral: Optional[bool] = None,
+                       need_right: bool = False) -> ScreenChanges:
     """少枚数の検査回数(1〜5)で入力欄を出し分ける。`SmallNumberCount (O:3-519)`(Q-S-CH-DIM-163, 2025.7)
 
     lot_rows = AccHIki.GetLotInfo("Lot情報履歴", Lot)(None = Empty)。各行の列 1=納入, 2=取引, 3=用途コード,
@@ -1605,7 +1606,9 @@ def small_number_count(tb: int, uf: Uf1, lot_rows: Optional[Sequence[Sequence[ob
         ch.vis(["L11"] + [lateral_name(p) for p in rows5], True)
     else:
         ch.vis(["L11"] + [lateral_name(p) for p in rows5], False)     # 前ロットの表示を残さない
-    r115 = uf.t("Youto") == "R115"
+    # 2026-12-03(現場の決まり): 直角度の欄は 品質基準「ラテフリ直角」の 直角度=要(need_right)で開く。
+    # VBA は表を作る前の決め打ちで 用途 R115 のときだけだった(R115 も表の行で要になる)
+    r115 = uf.t("Youto") == "R115" or bool(need_right)
     kou = [kou_name(p) for p in rows5]
     if r115:
         ch.vis(["L10"] + kou, True)

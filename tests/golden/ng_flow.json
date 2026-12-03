@@ -626,6 +626,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:11:41",
 "strain": {
 "C": {
@@ -4417,6 +4418,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:11:41",
 "strain": {
 "C": {
@@ -8209,6 +8211,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:11:41",
 "strain": {
 "C": {

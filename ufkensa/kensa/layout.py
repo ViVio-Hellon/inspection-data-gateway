@@ -514,6 +514,19 @@ def right_angle_display(state: KensaState, n: str, count: str = "") -> None:
             _show(state, kou_name(p), False)
 
 
+def right_need_display(state: KensaState, n: str) -> None:
+    """2026-12-03(現場の決まり): 品質基準「ラテフリ直角」で直角度「要」なら、直角度の欄(L10・DiagXKou)を開く。
+
+    VBA の RightAngleDisplay は、表を作る前の決め打ち(住精・用途 R115・強制 のときだけ欄を開く)のままだった。
+    表の 直角度 列が要否を決めるので、要なら欄を開く(住精・R115 も表の行で要になる)。対角の出し分けは VBA どおり。
+    """
+    right_angle_display(state, n)
+    _show(state, "L10", True)
+    for p in FIVE:
+        if state.diag[p].visible:                    # 対角を測る位置だけ(対角の無い位置に直角度は無い)
+            _show(state, kou_name(p), True)
+
+
 def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
     """FormRelat.LSelectLateral (FormRelat:5335-5421)。ラテラルボー欄の表示。
 
@@ -1044,7 +1057,7 @@ def _lselect_allocations(state: KensaState, hooks: Hooks, info: LSelectInfo) -> 
         if alloc.need_lateral:
             safe(lselect_lateral, state, alloc.ken_no)
         if alloc.need_right:
-            safe(right_angle_display, state, alloc.ken_no)
+            safe(right_need_display, state, alloc.ken_no)
         if alloc.need_flat:
             state.flatnes_text = "ﾌﾘｰｿﾘ要"
         if state.lateral_text_colored:

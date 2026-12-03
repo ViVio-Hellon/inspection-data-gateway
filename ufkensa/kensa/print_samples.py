@@ -164,7 +164,7 @@ def build_state(p: Pattern) -> tuple[KensaState, SampleHooks]:
         s.lateral_grade = "2"
         s.lateral_text, s.lateral_text_tag, s.lateral_text_colored = "2.0", "有", True
     if p.right:
-        layout.right_angle_display(s, s.ken_no_caption[:1])           # VBA どおり(欄が開くのは 住精・R115・強制)
+        layout.right_need_display(s, s.ken_no_caption[:1])            # 本物と同じ(ラテフリ直角 で 要)
         s.taik = "3"
         s.v("TaikText").value = "3.0"
     if p.free:

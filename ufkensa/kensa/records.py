@@ -130,6 +130,7 @@ class KensaSnapshot:
     last_hot: str = ""; qf: str = ""; at_count: str = ""                                 # noqa: E702
     at_butt_visible: bool = False; inspe_butt_visible: bool = False; inspe_butt_caption: str = ""  # noqa: E702
     lateral_text_backcolor: int = 0; lateral_text_backstyle: int = 0                     # noqa: E702
+    right_need: bool = False      # 2026-12-03: 直角度の欄が開いている(品質基準 ラテフリ直角 で 直角度=要)
     lot_source_lot: str = ""                # D28: 「控え(第2)から読む」を選んだロット(選んでいなければ "")
 
     def m(self, face: str, i: int) -> str:

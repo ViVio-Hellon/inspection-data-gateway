@@ -595,6 +595,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "",
 "strain": {
 "C": {
@@ -4313,6 +4314,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "",
 "strain": {
 "C": {
@@ -8034,6 +8036,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "",
 "strain": {
 "C": {
