@@ -126,16 +126,16 @@ class PrintTransferTest(Base):
             self.assertEqual(rep.cell(f"J{r}")["borders"]["right"], ["continuous", "medium"], r)
 
     def test_r115_columns_vanish(self) -> None:
-        # U10: R115 では J/K に写したラテラル・直角度を直後の「ラテ=""」の処理が消す(VBA のまま)
+        # 2026-12-03(現場の決まり): 直角度の列は ラテフリ直角 の 要(right_need)で J に出し、ラテラルボーは K。
+        # VBA(U10)は 用途 R115 の決め打ちで、しかも写した列を直後の「ラテ=""」の処理で消していた
         s = make_snap(sumisei="白銅", youto="R115")
         s.diag_kou.update({f: "0.3" for f in "SUCDE"})
         rep = self.run_print(s).report
-        self.assertEqual(rep.text("J18"), "")
-        self.assertEqual(rep.text("K18"), "")
-
-    @unittest.skip("U10 実機確認待ち(R115 の印刷物にラテラルボー/直角度の列が出ているか)")
-    def test_r115_columns_on_paper(self) -> None:
-        pass
+        self.assertNotEqual(rep.text("J18"), "直角度")                   # 要でなければ R115 でも出さない
+        s.right_need = True
+        rep = self.run_print(s).report
+        self.assertEqual((rep.text("J18"), rep.text("K18")), ("直角度", "ﾗﾃﾗﾙﾎﾞｰ"))
+        self.assertEqual(rep.text("J19"), "0.3")
 
     def test_worker_stops(self) -> None:
         res = self.run_print(make_snap(worker_shift=""))

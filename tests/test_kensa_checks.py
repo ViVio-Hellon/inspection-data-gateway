@@ -472,9 +472,13 @@ class PrecheckTest(QuirkCase):
         self.assertEqual(checks.print_precheck(uf, dist()).text, "山数の入力がありません")
 
     def test_angle_r115(self) -> None:
+        # 2026-12-03(現場の決まり): 直角度の入力を求めるのは直角度の欄(L10)が出ているとき(ラテフリ直角 で 要)。
+        # VBA は 用途 R115 の決め打ちだった
         uf = make_uf(visible={"DiagSKou": True})
         self.assertEqual(checks.print_precheck(uf, dist()).text, "")
         uf.text["Youto"] = "R115"
+        self.assertEqual(checks.print_precheck(uf, dist()).text, "")          # R115 だけでは求めない
+        uf.visible["L10"] = True
         self.assertEqual(checks.print_precheck(uf, dist()).text, "S:直角度入力なし")
 
     def test_row_checks(self) -> None:

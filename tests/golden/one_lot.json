@@ -595,6 +595,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "",
 "strain": {
 "C": {
@@ -4408,6 +4409,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:12:02",
 "strain": {
 "C": {
@@ -8399,6 +8401,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:12:02",
 "strain": {
 "C": {
@@ -12492,6 +12495,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:12:02",
 "strain": {
 "C": {
@@ -16767,6 +16771,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:12:02",
 "strain": {
 "C": {
@@ -21121,6 +21126,7 @@
 },
 "qf": "",
 "resize_tag": "",
+"right_need": false,
 "start_time": "2026/11/02 10:12:02",
 "strain": {
 "C": {

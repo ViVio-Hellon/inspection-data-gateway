@@ -586,6 +586,7 @@ def to_snapshot(state: KensaState, store: LocalStore) -> records.KensaSnapshot:
     s.yama_lb, s.height_formula = v("YamaLB"), v("高さ計算式")
     s.ken_no, s.ken_h = state.ken_no_caption, v("KenH")
     s.last_hot, s.qf = v("LastHot"), v("QF")
+    s.right_need = any(state.diag_kou[p].visible for p in grid.POSITIONS[:5] if p in state.diag_kou)
     s.lateral_text_backcolor = quality.rgb(51, 204, 204) if state.lateral_text_colored else 0
     s.lateral_text_backstyle = 1 if state.lateral_text_colored else 0
     s.lot_source_lot = state.lot_source_lot if state.lot_source == LOT_SECOND else ""     # D28
@@ -1129,9 +1130,11 @@ class RealHooks(Hooks):
         # 2026.11.06 の VBA の直し: 引当の判定は JudgeLotAllocations(1 件でも要なら要)で行い、
         # 検査不要かどうか(Right(Additional, 4))は判定の後の表示で取り直す
         need_lateral: Optional[bool] = False
+        need_right = False
         if rows is not None:
-            need_lateral = layout.judge_lot_allocations(state, [list(r) for r in rows], self).need_lateral
-        ch = checks.small_number_count(th, to_uf1(state), rows, dri, need_lateral=need_lateral)
+            alloc = layout.judge_lot_allocations(state, [list(r) for r in rows], self)
+            need_lateral, need_right = alloc.need_lateral, alloc.need_right
+        ch = checks.small_number_count(th, to_uf1(state), rows, dri, need_lateral=need_lateral, need_right=need_right)
         for k, v in ch.visible.items():
             put(state, k + ".Visible", v)
         for k, v in ch.enabled.items():

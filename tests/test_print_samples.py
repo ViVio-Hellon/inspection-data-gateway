@@ -45,6 +45,24 @@ class PrintSamplesTest(unittest.TestCase):
         self.assertIn("ﾌﾘｰｿﾘ", cells(free.html))
         self.assertTrue(any(z.get("visible") and z.get("value") for z in free.screen["strain"]["z"]))
 
+    def test_right_need_follows_table(self) -> None:
+        """2026-12-03(現場の決まり): 直角度は 品質基準「ラテフリ直角」で 要 なら、画面に直角度の欄・帳票に直角度の列と値。
+        VBA は 住精・用途 R115 の決め打ちだった。要でなければ今までどおり出さない。"""
+        import re
+        cells = lambda h: re.findall(r">([^<>]+)</td>", h)            # noqa: E731
+        for work in ("H(厚板)", "N(薄板)", "少枚数"):
+            for lat in (False, True):
+                with self.subTest(work=work, lateral=lat):
+                    smp = ps.make(ps.Pattern(work=work, right=True, lateral=lat))
+                    c = cells(smp.html)
+                    self.assertGreater(sum(1 for k in smp.screen["grid"]["diag_kou"] if k.get("visible")), 0)
+                    self.assertIn("直角度", c)
+                    self.assertGreater(c.count("0.5"), 0)
+                    self.assertEqual("ﾗﾃﾗﾙﾎﾞｰ" in c, lat)
+            base = ps.make(ps.Pattern(work=work))
+            self.assertNotIn("直角度", cells(base.html))
+            self.assertFalse(any(k.get("visible") for k in base.screen["grid"]["diag_kou"]))
+
     def test_bad_work(self) -> None:
         with self.assertRaises(ValueError):
             ps.Pattern.from_dict({"work": "無い作業"})

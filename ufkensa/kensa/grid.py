@@ -144,6 +144,9 @@ class LSelectCache:
     ord_atu: float = 0.0
     c_course: str = ""
     skip_lot_not_found_msg: bool = False
+    #: 2026-12-03(現場の決まり): このロットで直角度が要るか(品質基準「ラテフリ直角」の 直角度=要。JudgeLotAllocations)。
+    #: VBA は 用途 R115 の決め打ちだった所をこれで決める
+    right_need: bool = False
 
 
 def _cells() -> dict[str, Ctl]:
