@@ -422,6 +422,31 @@ const WL = { "5": "1252.3", "6": "1252.5", "7": "2502.4", "8": "2502.6", "9": "2
     check(/ナメカワ/.test(rowHit || "") && rowShort === "要", S.step, "測定表のラテラルボーの列にも出す " + rowShort);
     await shot(page, "kensa_lateral_hit_1366x768");
     await page.unroute("**/api/kensa/state"); await page.unroute("**/api/kensa/start");
+
+    S.step = "nextbar";
+    // 2026-12-04(案2+案3): 測りかけ(E1 の厚4 が次)・公差外の値で、次に測る帯・位置の線・大きな判定の札を確かめる(表示だけ)
+    const half = async (route) => {
+      const r = await route.fetch(); const j = await r.json();
+      if (j && j.view) {
+        const g = j.view.grid, pi = (k) => g.positions.findIndex((p) => p.visible && String(p.label).trim() === k);
+        const row = (lab) => g.rows.find((x) => x.visible && String(x.label).trim() === lab);
+        if (row("厚4") && pi("E1") >= 0) Object.assign(row("厚4").cells[pi("E1")], { value: "", color: "YELLOW" });
+        if (row("厚1") && pi("2") >= 0) Object.assign(row("厚1").cells[pi("2")], { value: "15.500", color: "NG" });
+      }
+      await route.fulfill({ response: r, json: j });
+    };
+    await page.route("**/api/kensa/state", half);
+    await page.route("**/api/kensa/start", half);
+    await page.reload(); await W(1800); await closeDialogs();
+    const nb = await page.locator("#nextBar").innerText().catch(() => "");
+    check(/E1/.test(nb) && /厚4/.test(nb) && /14\.650/.test(nb), S.step, "次に測る帯に 位置・項目・公差 " + nb);
+    const zOut = await page.locator("#mgrid .tbar[data-z=out]").count();
+    check(zOut >= 1, S.step, "公差外の値に赤の線 " + zOut);
+    const j2 = await page.evaluate(() => [...document.querySelectorAll("#mgrid tr")].find((tr) => tr.firstElementChild.textContent.trim() === "2")?.querySelector(".jbig")?.textContent || "");
+    check(j2 === "NG", S.step, "公差外のある位置の判定の札は NG " + j2);
+    await shot(page, "kensa_nextbar_1366x768");
+    await page.unroute("**/api/kensa/state"); await page.unroute("**/api/kensa/start");
+    await page.reload(); await W(1500); await closeDialogs();
     await page.click('[data-rtab="ops"]'); await W(200);
 
     // ---- 全ヵ所: 検入高さの欄(F5: 打っている途中の値を描き直しで消さない)-----------------
