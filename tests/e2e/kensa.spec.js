@@ -158,7 +158,7 @@ const WL = { "5": "1252.3", "6": "1252.5", "7": "2502.4", "8": "2502.6", "9": "2
     v = await state();
     check(String(v.range.ops) === "1" && String(v.range.ope) === "5", S.step, `範囲 ${v.range.ops}〜${v.range.ope}`);
     // 2026-11-12: 選ぶと測定表の見出しに範囲の色(VBA の TB_BackColor)と、何をするかの一言
-    const rg = await page.evaluate(() => [...document.querySelectorAll("#mgrid tr:first-child th")].slice(1, 7).map((t) => t.dataset.range || ""));
+    const rg = await page.evaluate(() => [...document.querySelectorAll("#mgrid th.posh")].slice(0, 6).map((t) => t.dataset.range || ""));
     check(rg[0] === "start" && rg[4] === "end" && rg[2] === "in", S.step, "測定表の見出しに範囲の色 " + JSON.stringify(rg));
     check(/範囲/.test(await page.locator("#rangeHint").innerText()), S.step, "範囲の一言");
     await shot(page, "kensa_minmax_range_1366x768");
@@ -416,8 +416,10 @@ const WL = { "5": "1252.3", "6": "1252.5", "7": "2502.4", "8": "2502.6", "9": "2
     await page.click('[data-rtab="tol"]'); await W(300);
     const lh = await page.locator("#latHit").innerText().catch(() => "");
     check(/ラテラルボー要: ナメカワ/.test(lh) && /DIM_179/.test(lh), S.step, "公差のタブにラテラルボー要を出す " + lh);
-    const rowHit = await page.locator("#mgrid .lathit--row").innerText().catch(() => "");
-    check(/ナメカワ/.test(rowHit), S.step, "測定表のラテラルボーの行にも出す " + rowHit);
+    // 2026-12-04: 測定表は横向き。公差の行には短く「ラテラルボー要」、全文は title
+    const rowHit = await page.locator("#mgrid .lathit--row").getAttribute("title").catch(() => "");
+    const rowShort = await page.locator("#mgrid .lathit--row").innerText().catch(() => "");
+    check(/ナメカワ/.test(rowHit || "") && rowShort === "要", S.step, "測定表のラテラルボーの列にも出す " + rowShort);
     await shot(page, "kensa_lateral_hit_1366x768");
     await page.unroute("**/api/kensa/state"); await page.unroute("**/api/kensa/start");
     await page.click('[data-rtab="ops"]'); await W(200);

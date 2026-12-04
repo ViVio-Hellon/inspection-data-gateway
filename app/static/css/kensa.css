@@ -177,7 +177,7 @@ li.is-stale { opacity: .6; }
 .kbar__works #atCount { margin: 0; }
 
 /* 測定表の公差の列 */
-.mgrid th.tolh { text-align: left; white-space: nowrap; width: 20%; }   /* 2026-11-13: 測定:公差 = 80:20 */
+.mgrid th.tolh { text-align: left; white-space: nowrap; }
 .mgrid td.tol { background: transparent; cursor: default; text-align: left; white-space: nowrap; color: var(--accent); font-size: var(--fs-sm); }
 
 /* 測定表: 厚・幅・丈のまとまり(色と区切り)。公差はまとまりの最初の行だけ */
@@ -427,3 +427,28 @@ li.is-stale { opacity: .6; }
 .faceflip[data-face="b"] { background: var(--state-warn); color: var(--on-state); border-color: var(--state-warn); }
 [data-face="a"] > .btn-row:first-child, [data-pane="strain"][data-face="a"] { box-shadow: inset 4px 0 0 var(--accent); }
 [data-pane="strain"][data-face="b"] { box-shadow: inset 4px 0 0 var(--state-warn); background: var(--warn-bg); }
+
+/* 2026-12-04: 測定表は横向き(位置が行・厚1…が列。VBA と同じ)。色分けはセルに写した c-grp--* で */
+.mgrid th.posh { text-align: center; white-space: nowrap; min-width: 3em; font-size: var(--fs-md, 1rem); color: var(--ink); }
+.mgrid th.c-grp { border-top: 6px solid var(--g); background: color-mix(in srgb, var(--g) 22%, transparent); font-weight: 800; color: var(--ink); text-align: center; }
+.mgrid .c-grp--atu { --g: var(--hue-blue); } .mgrid .c-grp--hab { --g: var(--hue-green); } .mgrid .c-grp--tak { --g: var(--hue-orange); }
+.mgrid .c-grp--taik { --g: var(--hue-purple); } .mgrid .c-grp--a { --g: var(--hue-slate); } .mgrid .c-grp--b { --g: var(--hue-gray); }
+.mgrid td.c-grp--first, .mgrid th.c-grp--first { border-left: 3px solid var(--g) !important; }
+.mgrid tr.tolrow th { text-align: left; }
+.mgrid tr.tolrow td.tol { white-space: normal; vertical-align: top; text-align: center; }
+.mgrid tr.tolrow td.c-grp { background: color-mix(in srgb, var(--g) 22%, transparent); color: var(--ink); }
+.mgrid td.c-ngrow.ng { padding: 4px 2px; text-align: center; }
+.mgrid td.c-ngrow.ng[data-flag] { background: transparent; }
+#mgrid { table-layout: auto; border-spacing: 2px; }
+#mgrid td { padding: 3px 3px; font-size: 0.9rem; min-width: 0; }
+#mgrid th.c-grp { font-size: var(--fs-sm); padding: 2px 3px; white-space: nowrap; }
+#mgrid tr.tolrow td.tol { font-size: var(--fs-sm); padding: 2px 3px; line-height: 1.3; }
+#mgrid .cellin { width: 3.4em !important; }
+@media (max-width: 1500px) {
+  #mgrid { border-spacing: 1px; }
+  #mgrid td { font-size: 0.8rem; padding: 2px 1px; }
+  #mgrid .ngflag { font-size: 0.72rem; padding: 0 4px; }
+  #mgridWrap { padding-left: 6px; padding-right: 6px; }
+  #mgrid th.c-grp, #mgrid th.posh { font-size: 0.8rem; }
+  .kensa[data-phase="measure"] .kbody { grid-template-columns: minmax(0, 1fr) 290px; }
+}

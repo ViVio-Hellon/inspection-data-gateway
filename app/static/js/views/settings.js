@@ -605,12 +605,27 @@ async function withPathUnlock(fn) {
   }
 }
 
-async function postPath(body, done) {
+/* 2026-12-04 現場の声「使用パスを変えたら読み込み直すように(閉じるまで何もしない)」。
+   変えたらすぐ「読み込む」と同じことをして(検査中のロットも新しい場所から読み直す)、画面も読み込み直す */
+async function reloadAfterChange(done) {
+  try {
+    const r = await api.post("/api/settings/paths/reload", {});
+    const bad = (r.messages || []).filter((m) => m.level === "error" || m.level === "warn");
+    try { sessionStorage.setItem("ufk.afterPath", JSON.stringify([{ text: `${done || "使用パスを変えました"}。読み込み直しました`, level: "ok" }, ...bad])); } catch (_) { /* なくてよい */ }
+  } catch (e) { toastError(e); return; }
+  location.reload();
+}
+try {
+  const kept = JSON.parse(sessionStorage.getItem("ufk.afterPath") || "null");
+  sessionStorage.removeItem("ufk.afterPath");
+  if (Array.isArray(kept)) setTimeout(() => kept.forEach((m) => toast(m.text, m.level === "error" ? "error" : m.level === "warn" ? "warn" : "success")), 300);
+} catch (_) { /* なくてよい */ }
+
+async function postPath(body, done, reload = true) {
   try {
     S = await withPathUnlock(() => api.post("/api/settings/path", body));
     render();
-    if (body.key === "wav") loadSound();
-    if (done) toast(done, "success");
+    if (reload) await reloadAfterChange(done);
     return true;
   } catch (e) {
     toastError(e);
@@ -623,8 +638,7 @@ async function resetPaths(body) {
   try {
     S = await withPathUnlock(() => api.post("/api/settings/path/reset", body));
     render();
-    loadSound();
-    toast(S.reset ? S.reset.message : "既定に戻しました", "success");
+    await reloadAfterChange(S.reset ? S.reset.message : "既定に戻しました");
   } catch (e) {
     toastError(e);
   }
@@ -658,9 +672,9 @@ async function saveRow(p, inputs, names) {
     return;
   }
   for (const b of bodies) {
-    if (!(await postPath(b, ""))) return;
+    if (!(await postPath(b, "", false))) return;
   }
-  toast("保存しました", "success");
+  await reloadAfterChange("保存しました");
 }
 
 /** 確認で送る値: 行の入力欄にいま入っている値(保存前でもその値を確かめる) */

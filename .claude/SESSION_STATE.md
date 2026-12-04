@@ -37,6 +37,7 @@
 - 0.3.27: 決め打ちの洗い出し。用途 R115 の決め打ちを state.cache.right_need(ラテフリ直角 の 直角度=要)に置換: layout の直角度欄を隠す所・薄板3山の DiagU/DKou、checks 印刷前チェックの直角度(L10 が出ているとき)・少枚数、report_model の列。フリー反りは表どおり(決め打ち無し)。ラテラルの要否・公差(数/別表A 白銅滑川/別表B 日車)も表どおり。残り: quality.dbreturn_item の『該当なし』で 日本車輌・ナメカワ・K.T.N・日本発条 を名前で書いている所(Sumisei.Caption と 検査不要の文言)→ 0.3.28 で解決: quality.lateral_near_miss(表の ラテラルボー=要 の行で、お客様(名前の書いた納入先/取引先。≠除外だけの列は数えない)が当たった行の最初に外れた条件 → 「ﾗﾃﾗﾙﾎﾞｰ検査不要_<条件>」)。住精用の並びにはしない。
 - 0.3.29(PR #138): 保守の全タブ通し試験 tests/test_maint_all.py(21 件。読む→変える→保存→読み直し→悪い値→鍵で断る)。不具合は見つからず。
 - 0.3.30: 保守は管理者(auth.can_edit)だけ。shell.admin_gate・ADMIN_ONLY_SCREENS(レールに理由)、maint.py の before_app_request で /maint・/maint/・/api/maint/ を全部止める(画面は /kensa?need=admin へ、API は 403 locked)。
+- 0.3.31: 測定表を横向き(位置 S・S1・2・E1・E が行、厚1…判定が列、公差は一番下の行。kensa.js sideways()、色は c-grp--*、範囲の色は th.posh)。1500px 以下は字を詰める。使用パスを保存・既定に戻したら「読み込む」と同じことをして画面も読み込み直す(settings.js reloadAfterChange)。
 - Claude Code の圧縮対策(この SESSION_STATE.md と .claude/hooks/session_state.py、.claude/settings.json の PreCompact / SessionStart hook)。
 
 ## 未完了の作業

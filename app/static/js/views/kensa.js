@@ -210,7 +210,8 @@ function selectTd(c, name, choices) {
 }
 
 function headRow(positions, withTol = false) {
-  const tr = el("tr", {}, el("th"), ...positions.map((p) => el("th", { textContent: p.visible ? p.label : "" })));
+  const tr = el("tr", {}, el("th"), ...positions.map((p) => el("th", { class: "posh", textContent: p.visible ? p.label : "",
+    dataset: { poshead: p.visible ? "1" : "0" } })));
   if (withTol) tr.append(el("th", { class: "tolh", textContent: "公差(下限〜上限)" }));
   return tr;
 }
@@ -283,7 +284,35 @@ function renderGrid(g, v) {
     const b = p.visible ? ngBadge(flags[p.key], p.key) : null;
     if (b) { b.classList.add("ngflag--sm"); ths[i + 1].append(" ", b); }
   });
-  $("mgrid").replaceChildren(...rows);
+  $("mgrid").replaceChildren(...sideways(rows));
+}
+
+/* 2026-12-04 現場の声「VBA のように横向きに(S・S1・2・E1・E が行)」。組んだ表の行と列を入れ替える。
+   行の色分け(厚・幅・丈…)は各セルに c-<class> で写す。見えない位置の行は出さない。公差は一番下の行 */
+function sideways(rows) {
+  const grid = rows.map((tr) => {
+    const cls = [...tr.classList];
+    return [...tr.children].map((c) => { cls.forEach((k) => c.classList.add(`c-${k}`)); return c; });
+  });
+  const nc = Math.max(...grid.map((r) => r.length));
+  const out = [];
+  for (let c = 0; c < nc; c += 1) {
+    const cells = grid.map((r) => r[c] || el("td", { class: "tol" }));
+    const head = cells[0];
+    if (c > 0 && head.dataset.poshead === "0") continue;
+    if (head.classList.contains("tolh")) {
+      head.textContent = "公差";
+      // 長い文は右の公差の札で出している。表では短く「要」だけ(押すと全文)
+      for (const x of cells) {
+        const h = x.querySelector(".lathit--row");
+        if (h) { h.title = h.textContent; h.textContent = "要"; }
+      }
+    }
+    const tr = el("tr", { class: head.classList.contains("tolh") ? "tolrow" : "" });
+    tr.append(...cells);
+    out.push(tr);
+  }
+  return out;
 }
 
 /* 2026-11-10: 公差を 寸法 / 歪 / 対角・ラテラル・フリー反り にまとめて出す(現場の声「歪の公差が見えない」)。表示だけ */
@@ -863,8 +892,7 @@ function renderRange(v) {
   }
   // 2026-11-12: VBA の OPS?/OPE?_Change は TB_BackColor だけ(開始・終了の位置の見出しに色を付ける)。
   // Min/Max はボタンを押したときにこの範囲で求める。画面でも測定表の見出しに範囲を出し、何が起きたかを書く
-  const head = document.querySelector("#mgrid tr");
-  const ths = head ? [...head.children].slice(1, 7) : [];
+  const ths = [...document.querySelectorAll("#mgrid th.posh")].slice(0, 6);
   ths.forEach((th, i) => {
     const n = i + 1;
     th.dataset.range = n === r.ops && n === r.ope ? "both" : n === r.ops ? "start" : n === r.ope ? "end"
