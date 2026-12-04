@@ -353,7 +353,7 @@ function decorateRow(tr, v) {
   }
 }
 
-/* 表の上の「次に測る」帯: 黄色(次に測る)のセルの位置・項目・公差を大きく(表示だけ) */
+/* 表の上の「現在カーソル位置」帯(2026-12-04 現場の声: DT・#L で飛ぶ先は変わるので「次に測る」はやめる): 黄色のセルの位置・項目・公差を大きく(表示だけ) */
 function renderNextBar(v) {
   const bar = $("nextBar");
   if (!bar) return;
@@ -369,7 +369,7 @@ function renderNextBar(v) {
   const tol = g && t[TOL_KEYS[g][0]] ? `${t[TOL_KEYS[g][0]]} 〜 ${t[TOL_KEYS[g][1]]}` : "";
   bar.hidden = false;
   bar.dataset.g = g || "";
-  bar.replaceChildren(el("small", { textContent: "次に測る" }), el("b", { class: "nextbar__pos", textContent: pos }),
+  bar.replaceChildren(el("small", { textContent: "現在カーソル位置" }), el("b", { class: "nextbar__pos", textContent: pos }),
     el("b", { class: "nextbar__item", textContent: item }), el("span", { class: "nextbar__tol", textContent: tol }),
     el("small", { class: "nextbar__hint", textContent: [(v.next && v.next.machin) || "", v.next && !v.next.auto ? "手で選んだ欄" : ""].filter(Boolean).join(" / ") }));
 }
@@ -843,7 +843,7 @@ function renderPhase(v) {
     ["校正", calibOk, calibOk ? "済" : "未校正"],
     ["ロット", lotOk, lotOk ? h.lot : "LotNo を入れる"],
     ["作業選択", workOk, workOk ? [h.work, h.yama && `${h.yama}山`].filter(Boolean).join(" ") : "選ぶ"],
-    ["測定", null, workOk ? "次: " + ((v.next && (v.next.label || v.next.name)) || "-") : ""],
+    ["測定", null, workOk ? "カーソル: " + ((v.next && (v.next.label || v.next.name)) || "-") : ""],
     ["歪・外観", null, ""],
     ["印刷前チェック", checks.length ? checkOk : null, checks.length ? (checkOk ? "OK" : "未了あり") : ""],
     ["印刷", printed ? true : null, printed ? "済" : ""],

@@ -469,7 +469,7 @@ li.is-stale { opacity: .6; }
 #mgrid .jbig--ng { background: var(--state-error); color: var(--on-state); }
 #mgrid td.c-ngrow .ngflag { font-size: calc(var(--mg-fs) * .85); padding: 2px 8px; }
 
-/* 次に測る帯 */
+/* 現在カーソル位置の帯 */
 .nextbar { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 12px 4px; padding: 4px 14px;
   border-radius: 8px; background: var(--mark-bg); color: var(--mark-fg); border: 2px solid var(--hue-orange); }
 .nextbar small { font-size: var(--fs-sm); }
