@@ -143,3 +143,8 @@ if (new URLSearchParams(location.search).get("need") === "admin") {
 if (new URLSearchParams(location.search).get("need") === "worker") {
   import("./toast.js").then(({ toast }) => toast("キャスク・全ヵ所は、検査員の登録が要ります(検査の画面でカードを読んでください)", "warn")).catch(() => {});
 }
+// 2026-12-04: 測定中はレールを番号だけに畳む。名前は title で分かるように
+for (const a of document.querySelectorAll(".rail a:not([title])")) {
+  const b = a.querySelector(".label");
+  if (b) a.title = b.textContent.trim();
+}

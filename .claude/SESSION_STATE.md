@@ -38,6 +38,7 @@
 - 0.3.29(PR #138): 保守の全タブ通し試験 tests/test_maint_all.py(21 件。読む→変える→保存→読み直し→悪い値→鍵で断る)。不具合は見つからず。
 - 0.3.30: 保守は管理者(auth.can_edit)だけ。shell.admin_gate・ADMIN_ONLY_SCREENS(レールに理由)、maint.py の before_app_request で /maint・/maint/・/api/maint/ を全部止める(画面は /kensa?need=admin へ、API は 403 locked)。
 - 0.3.31: 測定表を横向き(位置 S・S1・2・E1・E が行、厚1…判定が列、公差は一番下の行。kensa.js sideways()、色は c-grp--*、範囲の色は th.posh)。1500px 以下は字を詰める。使用パスを保存・既定に戻したら「読み込む」と同じことをして画面も読み込み直す(settings.js reloadAfterChange)。
+- 0.3.32(案2+案3): 測定表の上に「次に測る」帯(#nextBar、黄色のセルの位置・項目・公差)、各値の下に公差の中の位置の線(.tbar 緑/黄/赤、表示だけ)、判定の列に大きな札(.jbig OK/NG、許容などの印は大きく)、測定中は左レールを番号だけ(body.rail-slim)。字は #mgridWrap の幅(cqi)で決める。表が 1 つのタブのとき(すべてタブ・低い画面)は行を高さいっぱいに、測定+タブは中身なり。
 - Claude Code の圧縮対策(この SESSION_STATE.md と .claude/hooks/session_state.py、.claude/settings.json の PreCompact / SessionStart hook)。
 
 ## 未完了の作業

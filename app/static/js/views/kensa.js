@@ -284,12 +284,13 @@ function renderGrid(g, v) {
     const b = p.visible ? ngBadge(flags[p.key], p.key) : null;
     if (b) { b.classList.add("ngflag--sm"); ths[i + 1].append(" ", b); }
   });
-  $("mgrid").replaceChildren(...sideways(rows));
+  $("mgrid").replaceChildren(...sideways(rows, v));
+  renderNextBar(v);
 }
 
 /* 2026-12-04 現場の声「VBA のように横向きに(S・S1・2・E1・E が行)」。組んだ表の行と列を入れ替える。
    行の色分け(厚・幅・丈…)は各セルに c-<class> で写す。見えない位置の行は出さない。公差は一番下の行 */
-function sideways(rows) {
+function sideways(rows, v) {
   const grid = rows.map((tr) => {
     const cls = [...tr.classList];
     return [...tr.children].map((c) => { cls.forEach((k) => c.classList.add(`c-${k}`)); return c; });
@@ -312,7 +313,65 @@ function sideways(rows) {
     tr.append(...cells);
     out.push(tr);
   }
+  for (const tr of out.slice(1)) if (!tr.classList.contains("tolrow")) decorateRow(tr, v);
   return out;
+}
+
+/* 2026-12-04(案2+案3): 公差の幅の中のどこにいるかの線(表示だけ。判定はサーバの色のまま)と、位置ごとの大きな判定の札 */
+const TOL_KEYS = { atu: ["amk", "apk"], hab: ["hmk", "hpk"], tak: ["tmk", "tpk"] };
+function tolRange(td, v) {
+  const t = (v && v.tolerance) || {};
+  for (const [g, [lo, hi]] of Object.entries(TOL_KEYS)) {
+    if (td.classList.contains(`c-grp--${g}`)) {
+      const a = parseFloat(t[lo]), b = parseFloat(t[hi]);
+      return Number.isFinite(a) && Number.isFinite(b) && b > a ? [a, b] : null;
+    }
+  }
+  return null;
+}
+function decorateRow(tr, v) {
+  let any = false, ng = false;
+  for (const td of tr.querySelectorAll("td")) {
+    if (td.dataset.hidden === "1" || td.classList.contains("c-ngrow")) continue;
+    const raw = (td.firstChild && td.firstChild.nodeType === 3) ? td.firstChild.nodeValue.trim() : "";
+    const x = parseFloat(raw);
+    if (raw !== "" && Number.isFinite(x)) any = true;
+    if (td.dataset.color === "NG") ng = true;
+    const r = tolRange(td, v);
+    if (!r || raw === "" || !Number.isFinite(x)) continue;
+    const f = (x - r[0]) / (r[1] - r[0]);
+    const zone = f < 0 || f > 1 ? "out" : (f < 0.12 || f > 0.88 ? "edge" : "ok");
+    const bar = el("span", { class: "tbar", dataset: { z: zone }, title: `公差 ${r[0]}〜${r[1]} の中の位置` });
+    const mark = el("i");
+    mark.style.left = `${Math.max(0, Math.min(1, f)) * 100}%`;
+    bar.append(mark);
+    td.append(bar);
+  }
+  const j = tr.querySelector("td.c-ngrow");
+  if (j && j.dataset.hidden !== "1" && !j.dataset.flag && any) {
+    j.replaceChildren(el("span", { class: `jbig jbig--${ng ? "ng" : "ok"}`, textContent: ng ? "NG" : "OK" }));
+  }
+}
+
+/* 表の上の「次に測る」帯: 黄色(次に測る)のセルの位置・項目・公差を大きく(表示だけ) */
+function renderNextBar(v) {
+  const bar = $("nextBar");
+  if (!bar) return;
+  const cell = document.querySelector('#mgrid td[data-color="YELLOW"]');
+  if (!cell) { bar.hidden = true; return; }
+  const tr = cell.parentElement;
+  const th = tr.firstElementChild;
+  const pos = th ? (th.firstChild && th.firstChild.nodeType === 3 ? th.firstChild.nodeValue : th.textContent).trim() : "";
+  const head = document.querySelector("#mgrid tr").children[cell.cellIndex];
+  const item = head ? head.textContent.trim() : "";
+  const t = (v && v.tolerance) || {};
+  const g = Object.keys(TOL_KEYS).find((k) => cell.classList.contains(`c-grp--${k}`));
+  const tol = g && t[TOL_KEYS[g][0]] ? `${t[TOL_KEYS[g][0]]} 〜 ${t[TOL_KEYS[g][1]]}` : "";
+  bar.hidden = false;
+  bar.dataset.g = g || "";
+  bar.replaceChildren(el("small", { textContent: "次に測る" }), el("b", { class: "nextbar__pos", textContent: pos }),
+    el("b", { class: "nextbar__item", textContent: item }), el("span", { class: "nextbar__tol", textContent: tol }),
+    el("small", { class: "nextbar__hint", textContent: [(v.next && v.next.machin) || "", v.next && !v.next.auto ? "手で選んだ欄" : ""].filter(Boolean).join(" / ") }));
 }
 
 /* 2026-11-10: 公差を 寸法 / 歪 / 対角・ラテラル・フリー反り にまとめて出す(現場の声「歪の公差が見えない」)。表示だけ */
@@ -747,6 +806,7 @@ function setPhase(p) {
   if (p === phase) return;
   phase = p;
   $("kensa").dataset.phase = p;
+  document.body.classList.toggle("rail-slim", p === "measure");   // 2026-12-04: 測定中は左のメニューを番号だけに(表を大きく)
   const measure = p === "measure";
   // 作業の選択肢: 選ぶまでは中央の大きな枠、測定中は上の行
   (measure ? $("kbarWorks") : $("chooser")).append($("workPad"));
