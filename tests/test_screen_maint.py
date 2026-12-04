@@ -415,21 +415,20 @@ class MaintRouteTest(MaintBase):
         self.assertEqual(self.post("/api/maint/qf/test", {"lot": ""}).status_code, 400)
 
     def test_reads_open_to_everyone(self) -> None:
-        """2026-11-02: 管理者でなくても、鍵を開けていなくても、読むだけの確かめは使える。"""
+        """2026-11-02: 鍵を開けていなくても、読むだけの確かめは使える。
+        2026-12-04: ただし保守そのものは管理者(Administrator)だけ(管理者でなければ画面も API も断る)。"""
         auth.lock_master()
-        self.admin.stop()
+        self.assertEqual(self.client.get("/maint", headers=self.h).status_code, 200)
+        for url, body in (("/api/maint/dist", {"lot": "H9022K1"}), ("/api/maint/dist_all", {"prefix": "H9"}),
+                          ("/api/maint/sori", {"atu": "3", "haba": "1200", "take": "1500"}),
+                          ("/api/maint/equipment", {"line": "LVC", "zai": "5NB", "atu": "2", "haba": "730",
+                                                    "take": "1500", "wei": "225"})):
+            self.assertEqual(self.post(url, body).status_code, 200, url)
+        self.assertEqual(self.client.get("/api/maint/kari", headers=self.h).status_code, 200)
+        self.assertFalse(self.client.get("/api/maint/state", headers=self.h).get_json()["lock"]["can_edit"])
         with mock.patch.object(auth, "can_edit", return_value=False):
-            self.assertEqual(self.client.get("/maint", headers=self.h).status_code, 200)
-            for url, body in (("/api/maint/dist", {"lot": "H9022K1"}), ("/api/maint/dist_all", {"prefix": "H9"}),
-                              ("/api/maint/sori", {"atu": "3", "haba": "1200", "take": "1500"}),
-                              ("/api/maint/equipment", {"line": "LVC", "zai": "5NB", "atu": "2", "haba": "730",
-                                                        "take": "1500", "wei": "225"})):
-                self.assertEqual(self.post(url, body).status_code, 200, url)
-            self.assertEqual(self.client.get("/api/maint/kari", headers=self.h).status_code, 200)
-            d = self.client.get("/api/maint/state", headers=self.h).get_json()
-            self.assertFalse(d["admin"])
-            self.assertFalse(d["lock"]["can_edit"])
-        self.admin.start()
+            self.assertEqual(self.client.get("/maint", headers=self.h).status_code, 302)
+            self.assertEqual(self.post("/api/maint/dist", {"lot": "H9022K1"}).status_code, 403)
 
     def test_edit_needs_unlock(self) -> None:
         """編集は 403 {code: locked}(理由は master_edit_reason)。鍵を開けると通る。"""

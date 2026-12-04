@@ -36,6 +36,7 @@
 - 0.3.26(現場の決まり): 直角度は 品質基準「ラテフリ直角」の 直角度=要(JudgeLotAllocations need_right)に従う。画面 layout.right_need_display(L10+対角のある位置の DiagXKou)、少枚数 checks.small_number_count(need_right)、帳票 snap.right_need → J=直角度・K=ラテラルボー(VBA の R115 決め打ちと U10 の列消しをやめた)。golden は right_need:false の追加だけ(12 か所、説明済み)。
 - 0.3.27: 決め打ちの洗い出し。用途 R115 の決め打ちを state.cache.right_need(ラテフリ直角 の 直角度=要)に置換: layout の直角度欄を隠す所・薄板3山の DiagU/DKou、checks 印刷前チェックの直角度(L10 が出ているとき)・少枚数、report_model の列。フリー反りは表どおり(決め打ち無し)。ラテラルの要否・公差(数/別表A 白銅滑川/別表B 日車)も表どおり。残り: quality.dbreturn_item の『該当なし』で 日本車輌・ナメカワ・K.T.N・日本発条 を名前で書いている所(Sumisei.Caption と 検査不要の文言)→ 0.3.28 で解決: quality.lateral_near_miss(表の ラテラルボー=要 の行で、お客様(名前の書いた納入先/取引先。≠除外だけの列は数えない)が当たった行の最初に外れた条件 → 「ﾗﾃﾗﾙﾎﾞｰ検査不要_<条件>」)。住精用の並びにはしない。
 - 0.3.29(PR #138): 保守の全タブ通し試験 tests/test_maint_all.py(21 件。読む→変える→保存→読み直し→悪い値→鍵で断る)。不具合は見つからず。
+- 0.3.30: 保守は管理者(auth.can_edit)だけ。shell.admin_gate・ADMIN_ONLY_SCREENS(レールに理由)、maint.py の before_app_request で /maint・/maint/・/api/maint/ を全部止める(画面は /kensa?need=admin へ、API は 403 locked)。
 - Claude Code の圧縮対策(この SESSION_STATE.md と .claude/hooks/session_state.py、.claude/settings.json の PreCompact / SessionStart hook)。
 
 ## 未完了の作業

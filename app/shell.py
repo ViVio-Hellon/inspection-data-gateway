@@ -73,6 +73,20 @@ def worker_gate() -> str:
         return ""
 
 
+#: 管理者(Administrator)だけの画面(2026-12-04 現場の声: 権限が Administrator でなければ保守は開けない)
+ADMIN_ONLY_SCREENS = frozenset({"maint"})
+ADMIN_ONLY_TEXT = "保守は、管理者(アクセス権限の Administrator)だけが開けます"
+
+
+def admin_gate() -> str:
+    """保守へ行けない理由。Administrator なら ""。決められないときは止める(保守は書き換えができるので)。"""
+    try:
+        from ufkensa import auth
+        return "" if auth.can_edit() else ADMIN_ONLY_TEXT
+    except Exception:                                   # noqa: BLE001
+        return ADMIN_ONLY_TEXT
+
+
 def nav_items(mode: str = modes.DEFAULT,
               badges: Optional[dict[str, tuple[str, str]]] = None, *, gate: str = "") -> list[NavItem]:
     badges = badges or {}
@@ -85,6 +99,10 @@ def nav_items(mode: str = modes.DEFAULT,
         blocked = gate if key in NEED_WORKER_SCREENS else ""
         if blocked and not badge:
             badge, kind = "検査員登録", "todo"
+        if key in ADMIN_ONLY_SCREENS and (ag := admin_gate()):
+            blocked = ag
+            if not badge:
+                badge, kind = "管理者", "todo"
         items.append(NavItem(key=key, label=label, url=url, note=note,
                              badge=badge, badge_kind=kind, ready=ready, blocked=blocked))
     return items

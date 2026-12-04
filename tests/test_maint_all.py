@@ -348,3 +348,24 @@ class TerminalPasswordStopTest(_Base):
         self.assertLess(r.status_code, 500, r.get_data(as_text=True)[:200])
         r = self.post("/api/remote_stop/clear", {})
         self.assertLess(r.status_code, 500, r.get_data(as_text=True)[:200])
+
+
+class AdminOnlyTest(_Base):
+    """2026-12-04 現場の声「権限：Administrator でなければ保守は開けないように」。画面・API・レールの全部で止める。"""
+
+    def test_not_admin_cannot_open(self) -> None:
+        from app.shell import nav_items
+        with mock.patch.object(auth, "can_edit", return_value=False):
+            r = self.client.get("/maint", headers=self.h)
+            self.assertEqual((r.status_code, r.headers["Location"].endswith("/kensa?need=admin")), (302, True))
+            for url in ("/api/maint/state", "/api/maint/match_rules", "/api/maint/thresholds", "/maint/nippou/paper"):
+                r = self.client.get(url, headers=self.h)
+                self.assertIn(r.status_code, (302, 403), url)
+            r = self.post("/api/maint/dist", {"lot": "H9022K1"})
+            self.assertEqual(r.status_code, 403)
+            self.assertIn("管理者", r.get_json()["error"]["message"])
+            m = next(i for i in nav_items() if i.key == "maint")
+            self.assertIn("管理者", m.blocked)
+            self.assertEqual(self.client.get("/kensa", headers=self.h).status_code, 200)    # ほかの画面は開ける
+        self.assertEqual(self.client.get("/maint", headers=self.h).status_code, 200)        # 管理者は開ける
+        self.assertEqual(next(i for i in nav_items() if i.key == "maint").blocked, "")
