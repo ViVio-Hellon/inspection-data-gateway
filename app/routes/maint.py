@@ -17,7 +17,7 @@ import re
 import sqlite3
 from typing import Optional
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, redirect, render_template, request
 
 from ufkensa import access_rights, auth, trace
 from ufkensa.kensa import kari_lot, maint, master_admin, store as st, terminal
@@ -64,6 +64,20 @@ def _body() -> dict:
 def _alt(body: dict):
     """別の品質基準ファイル(空なら None)。指定が悪ければ ValueError。"""
     return maint.resolve_alt(str(body.get("alt", "") or ""))
+
+
+@bp.before_app_request
+def _admin_only():
+    """保守は Administrator だけ(画面も API も。照合ルール・マスタなど別の Blueprint の /api/maint/ も。2026-12-04)。"""
+    p = request.path
+    if not (p == "/maint" or p.startswith("/maint/") or p.startswith("/api/maint/")):
+        return None
+    from ..shell import admin_gate
+    if (why := admin_gate()):
+        if request.path.startswith("/api/"):
+            return _err("locked", why, 403)
+        return redirect("/kensa?need=admin")
+    return None
 
 
 @bp.get("/maint")

@@ -137,6 +137,9 @@ document.addEventListener("click", (e) => {
   e.stopPropagation();
   import("./toast.js").then(({ toast }) => toast(a.dataset.blocked, "warn")).catch(() => {});
 }, true);
+if (new URLSearchParams(location.search).get("need") === "admin") {
+  import("./toast.js").then(({ toast }) => toast("保守は、管理者(アクセス権限の Administrator)だけが開けます", "warn")).catch(() => {});
+}
 if (new URLSearchParams(location.search).get("need") === "worker") {
   import("./toast.js").then(({ toast }) => toast("キャスク・全ヵ所は、検査員の登録が要ります(検査の画面でカードを読んでください)", "warn")).catch(() => {});
 }
