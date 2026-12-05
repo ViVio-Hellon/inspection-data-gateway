@@ -161,15 +161,58 @@ BY_KEY = {i.key: i for i in ITEMS}
 #: 2026-11-16(現場の声「使用パスが多い」): 設定画面での分け方。(大きな分け, 枠)。並びもこの順
 #: 入力(読むもの)/ 出力のうち検査で使うもの(検査履歴は中身ごとに枠を分ける)/ 出力のその他 / 道具
 SECTIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("入力(読むもの)", "台帳・マスタ", ("lot", "quality", "packing", "access_master", "qf_cooling")),
-    ("入力(読むもの)", "画像・音", ("pack_spec", "vc_images", "quality_photo", "judge_ok", "judge_ng",
-                              "judge_diag1", "judge_diag2", "judge_diag3", "judge_diag4", "judge_diag5", "wav")),
-    ("出力(検査で使う)", "検査履歴 — 測定データ(履歴 CSV・Lot情報履歴・ライン別ログ)", ("history", "lot_history_share")),
-    ("出力(検査で使う)", "検査履歴 — Aインプット(送った値の CSV・アイカスへの送信)", ("ainput_csv", "nis")),
-    ("出力(検査で使う)", "検査結果 — 測定DB・帳票 PDF", ("factory", "measure_db", "measure_db_name", "local_history", "csv_local")),
-    ("出力(その他)", "日報・ログ・ほかのツール", ("nippou_out", "app_log", "remote_stop", "nps_mitsubishi")),
-    ("道具", "PDF を作る", ("edge",)),
+    # 2026-12-05(現場の声「何を見るパスでどこに影響するかを、関連パスで区切って」): 親のパスと、空欄なら
+    # その下を使う子のパスを同じ枠に置く。大きな分けは 読む(検査の元)/ 読む(画面・音)/ 書く(印刷・保存)/ 日報・ログ / 道具
+    ("① 検査の元になる台帳・マスタ(読む)", "仕掛台帳 — ロットの寸法・公差・引当", ("lot",)),
+    ("① 検査の元になる台帳・マスタ(読む)", "品証やり取り と その下(下の 3 つは空欄なら 品証やり取り の下を見る)",
+     ("quality", "pack_spec", "quality_photo", "qf_cooling")),
+    ("① 検査の元になる台帳・マスタ(読む)", "参照用ファイル と その下(VC種類画像は空欄なら 参照用ファイル の下を見る)",
+     ("packing", "vc_images")),
+    ("① 検査の元になる台帳・マスタ(読む)", "アクセス権限 — 管理者とこの PC のライン", ("access_master",)),
+    ("② 検査中の画面と音(読む)", "判定の画像(空欄なら同梱の VBA の絵)",
+     ("judge_ok", "judge_ng", "judge_diag1", "judge_diag2", "judge_diag3", "judge_diag4", "judge_diag5")),
+    ("② 検査中の画面と音(読む)", "音声", ("wav",)),
+    ("③ 印刷・保存で書くもの", "工場共有 検査データ と 測定DB(測定DB のフォルダは空欄なら 工場共有 の下)",
+     ("factory", "measure_db", "measure_db_name")),
+    ("③ 印刷・保存で書くもの", "検査履歴 と その下(下の 3 つは空欄なら 検査履歴 の下に書く)",
+     ("history", "ainput_csv", "lot_history_share", "remote_stop")),
+    ("③ 印刷・保存で書くもの", "この PC の手元", ("local_history", "csv_local")),
+    ("③ 印刷・保存で書くもの", "アイカス送信(Aインプット)", ("nis",)),
+    ("④ 日報・ログ・ほかのツール", "ログと日報(日報の受け渡し先は空欄なら ログの置き場所)", ("app_log", "nippou_out")),
+    ("④ 日報・ログ・ほかのツール", "三菱受託検査", ("nps_mitsubishi",)),
+    ("⑤ 道具", "PDF を作る", ("edge",)),
 )
+#: 2026-12-05: パスごとの「何を見る(書く)か」と「どこに影響するか」。設定画面の各行に出す
+GUIDE: dict[str, tuple[str, str]] = {
+    "lot": ("SIKALOT・SIKAHIKI・SIKAODR(.sqlite3)、第2の SIKACOMP・SIKATWOYEAR",
+            "ロット登録(寸法・公差・用途)・キャスク・全ヵ所のロット・Aインプットの引当"),
+    "quality": ("品質基準.sqlite3・伝送用ファイル.sqlite3",
+                "公差の要否(ラテラル・直角度・フリー反り)・照合ルール・測定機器ID・設備仕様・保守のマスタ管理"),
+    "pack_spec": ("<包装仕様No>.JPG", "検査画面 → オーダー・VC の包装仕様書の図"),
+    "quality_photo": ("フォルダごとの .jpg", "品質基準 画面の写真"),
+    "qf_cooling": ("QF空冷時間チェックリスト.xlsx", "導電率の確認(印刷前チェック)・保守 → QF"),
+    "packing": ("伝送用ファイル(代わり)", "品証やり取りに伝送用ファイルが無いときの代わり"),
+    "vc_images": ("<品名ｺｰﾄﾞ>.JPG", "検査画面の VC の欄(貼る VC の絵)"),
+    "access_master": ("梱包資材マスタ.sqlite3 の アクセス権限",
+                      "管理者かどうか(保守・設定の変更・キャスク等へ行けるか)・この PC のライン"),
+    **{f"judge_{k}": ("画像ファイル 1 つ", "検査・キャスク・全ヵ所の大きな判定の絵")
+       for k in ("ok", "ng", "diag1", "diag2", "diag3", "diag4", "diag5")},
+    "wav": ("判定音・案内の音声ファイル", "すべての画面の音(何を鳴らすかは 設定 → 音)"),
+    "factory": ("工場共有 検査データ", "帳票 PDF・不良要因票の共有先・キャスク/5N"),
+    "measure_db": ("測定DB のファイルを置くフォルダ", "印刷・保存のたびに 1 行足す・保守 → 出力の確認"),
+    "measure_db_name": ("測定DB のファイル名", "印刷・保存のたびに 1 行足す・保守 → 出力の確認"),
+    "history": ("ライン別のフォルダ", "ライン別ログ(理由・測定値)・履歴 画面の理由の履歴"),
+    "ainput_csv": ("Aインプットで送った値の CSV", "Aインプット送信・保守 → 出力の確認"),
+    "lot_history_share": ("Lot情報履歴 の CSV", "印刷のたびに写す"),
+    "remote_stop": ("お願い.json・各 PC の稼働中の知らせ", "保守 → 管理者以外停止(ほかの PC を止める)"),
+    "local_history": ("帳票 PDF・履歴ブック", "印刷・保存・履歴 画面の再印刷"),
+    "csv_local": ("<ライン>_履歴CSV.csv・Lot情報履歴 CSV", "印刷・保守 → 履歴出力"),
+    "nis": ("hostsend.txt・SokuteiDataTrans.exe・result.txt", "Aインプットのアイカス送信(空欄なら送らない)"),
+    "app_log": ("Access.log など", "アプリのログ・hostsend.txt の予備"),
+    "nippou_out": ("集計明細_<日付>_<ライン>_<直>.csv", "印刷のたび・保守 → 日報・all-tools の日報モード"),
+    "nps_mitsubishi": ("三菱受託の xlsx(→PDF+CSV)の写し", "全ヵ所(三菱受託)の印刷"),
+    "edge": ("msedge.exe", "すべての PDF(帳票・不良要因票・日報)"),
+}
 SECTION_OF = {k: (sec, frame) for sec, frame, keys in SECTIONS for k in keys}
 
 #: 仕掛台帳の 3 ファイル(第2はファイル名を変えられる)
@@ -916,9 +959,11 @@ def overview(m: Optional[str] = None) -> list[dict[str, Any]]:
     """設定画面の一覧。仕掛台帳は第1 / 第2 / 2つ目の名前、ほかはパス 1 つ。"""
     rows = []
     for i in ITEMS:
-        sec, frame = SECTION_OF.get(i.key, ("出力(その他)", "そのほか"))
+        sec, frame = SECTION_OF.get(i.key, ("④ 日報・ログ・ほかのツール", "そのほか"))
+        sees, affects = GUIDE.get(i.key, ("", ""))
         row: dict[str, Any] = {"key": i.key, "label": i.label, "vba": i.vba, "use": i.use, "need": i.need,
-                               "kind": i.kind, "single": i.key != LOT, "section": sec, "frame": frame}
+                               "kind": i.kind, "single": i.key != LOT, "section": sec, "frame": frame,
+                               "sees": sees, "affects": affects}
         if i.key == LOT:
             row.update({
                 "first": slot_value(LOT, FIRST), "second": slot_value(LOT, SECOND),

@@ -40,6 +40,7 @@
 - 0.3.31: 測定表を横向き(位置 S・S1・2・E1・E が行、厚1…判定が列、公差は一番下の行。kensa.js sideways()、色は c-grp--*、範囲の色は th.posh)。1500px 以下は字を詰める。使用パスを保存・既定に戻したら「読み込む」と同じことをして画面も読み込み直す(settings.js reloadAfterChange)。
 - 0.3.32(案2+案3): 測定表の上に「次に測る」帯(#nextBar、黄色のセルの位置・項目・公差)、各値の下に公差の中の位置の線(.tbar 緑/黄/赤、表示だけ)、判定の列に大きな札(.jbig OK/NG、許容などの印は大きく)、測定中は左レールを番号だけ(body.rail-slim)。字は #mgridWrap の幅(cqi)で決める。表が 1 つのタブのとき(すべてタブ・低い画面)は行を高さいっぱいに、測定+タブは中身なり。
 - 0.3.33: 「次に測る」の言葉をやめて「現在カーソル位置」に(表の上の帯・右の欄。ステップの札は「カーソル: 」)。DT・#L で飛ぶ先は変わるため(現場の声)。
+- 0.3.34: 使用パスを関連ごとの枠に(paths.SECTIONS を ①台帳・マスタ ②画面と音 ③印刷・保存で書く ④日報・ログ ⑤道具、親と「空欄なら親の下」の子を同じ枠)。各パスに 見るもの/書くもの と 影響する所(paths.GUIDE、overview の sees/affects、設定画面 .pguide)。
 - Claude Code の圧縮対策(この SESSION_STATE.md と .claude/hooks/session_state.py、.claude/settings.json の PreCompact / SessionStart hook)。
 
 ## 未完了の作業

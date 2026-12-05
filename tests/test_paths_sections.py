@@ -19,10 +19,19 @@ class SectionsTest(unittest.TestCase):
             if not seen or seen[-1] != s:
                 self.assertNotIn(s, seen, secs)
                 seen.append(s)
-        self.assertEqual(seen, ["入力(読むもの)", "出力(検査で使う)", "出力(その他)", "道具"])
+        self.assertEqual(seen, ["① 検査の元になる台帳・マスタ(読む)", "② 検査中の画面と音(読む)",
+                                "③ 印刷・保存で書くもの", "④ 日報・ログ・ほかのツール", "⑤ 道具"])
         by = {r["key"]: r for r in rows}
-        self.assertIn("Aインプット", by["ainput_csv"]["frame"])
-        self.assertIn("測定データ", by["history"]["frame"])
+        # 2026-12-05: 親のパスと、空欄なら親の下を使う子は同じ枠
+        self.assertEqual(by["ainput_csv"]["frame"], by["history"]["frame"])
+        self.assertEqual(by["measure_db"]["frame"], by["factory"]["frame"])
+        self.assertEqual(by["vc_images"]["frame"], by["packing"]["frame"])
+        self.assertEqual(by["pack_spec"]["frame"], by["quality"]["frame"])
+        self.assertEqual(by["nippou_out"]["frame"], by["app_log"]["frame"])
+        # どのパスにも「何を見るか」「どこに影響するか」がある
+        self.assertEqual(set(paths.GUIDE), {i.key for i in paths.ITEMS})
+        for r in rows:
+            self.assertTrue(r["sees"] and r["affects"], r["key"])
 
 
 class AinputCsvRootTest(SessionBase):
