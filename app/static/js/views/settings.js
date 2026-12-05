@@ -200,8 +200,9 @@ function renderPaths() {
   for (const tb of [...table.tBodies]) tb.remove();
   const groups = new Map();
   for (const p of S.paths) {
-    const sec = p.section || "出力(その他)";
-    const frame = p.frame || (p.key === "log" ? "日報・ログ・ほかのツール" : "そのほか");
+    const sec = p.section || "④ 日報・ログ・ほかのツール";
+    const frame = p.frame || (p.key === "log" ? "ログと日報(日報の受け渡し先は空欄なら ログの置き場所)" : "そのほか");
+    if (p.key === "log" && !p.sees) { p.sees = "検査のログ(ufkensa.log)"; p.affects = "設定 → ログ で見るログ・困ったときの調べもの"; }
     const id = sec + "\u0000" + frame;
     if (!groups.has(id)) groups.set(id, { sec, frame, rows: [] });
     groups.get(id).rows.push(p);
@@ -241,10 +242,19 @@ function pathRow(p) {
     name.style.width = "30%";
     const b = document.createElement("b");
     b.textContent = p.label;
+    // 2026-12-05: 何を見る(書く)パスで、どこに影響するかを先に出す。細かい説明は下に小さく
+    const guide = document.createElement("dl");
+    guide.className = "pguide";
+    for (const [k, v] of [[p.need === "write" ? "書くもの" : p.need === "exe" ? "使うもの" : "見るもの", p.sees], ["影響する所", p.affects]]) {
+      if (!v) continue;
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      guide.append(dt, dd);
+    }
     const small = document.createElement("small");
     small.className = "muted";
     small.textContent = ` ${p.vba} — ${p.use}`;
-    name.append(b, document.createElement("br"), small);
+    name.append(b, guide, small);
     if (p.targets) {                                 // 2026-11-10: 実際に書くファイル(フォルダ+ファイル名)
       const t = p.targets;
       const box = document.createElement("div");

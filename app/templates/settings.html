@@ -87,6 +87,15 @@
             #pathsTable tbody.pgroup tr[data-key] td:first-child { border-left: 4px solid var(--accent-soft); }
             #pathsTable tbody.pgroup[data-section^="入力"] tr.pgroup__frame th { border-left-color: var(--state-ok); }
             #pathsTable tbody.pgroup[data-section^="入力"] tr[data-key] td:first-child { border-left-color: var(--ok-bg); }
+            /* 2026-12-05: 関連するパスごとの枠。読む = 緑、書く = 橙、日報・ログ / 道具 = 灰 */
+            #pathsTable tbody.pgroup[data-section^="①"] tr.pgroup__frame th, #pathsTable tbody.pgroup[data-section^="②"] tr.pgroup__frame th { border-left-color: var(--state-ok); }
+            #pathsTable tbody.pgroup[data-section^="①"] tr[data-key] td:first-child, #pathsTable tbody.pgroup[data-section^="②"] tr[data-key] td:first-child { border-left-color: var(--ok-bg); }
+            #pathsTable tbody.pgroup[data-section^="③"] tr.pgroup__frame th { border-left-color: var(--hue-orange); }
+            #pathsTable tbody.pgroup[data-section^="③"] tr[data-key] td:first-child { border-left-color: color-mix(in srgb, var(--hue-orange) 30%, transparent); }
+            #pathsTable tbody.pgroup[data-section^="④"] tr.pgroup__frame th, #pathsTable tbody.pgroup[data-section^="⑤"] tr.pgroup__frame th { border-left-color: var(--hue-slate, #78909c); }
+            #pathsTable .pguide { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin: 4px 0; font-size: var(--fs-sm); }
+            #pathsTable .pguide dt { color: var(--muted); font-weight: 700; white-space: nowrap; }
+            #pathsTable .pguide dd { margin: 0; color: var(--ink); }
           </style>
           <p class="muted" style="font-size:var(--fs-sm);margin:6px 0">出力のパスは<b>置き場所の根元</b>だけを決めます。
             その下の <code>年.月</code>・<code>ロット</code>・<code>日</code> などのフォルダは、書くときに自動で作ります
