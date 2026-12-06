@@ -47,14 +47,6 @@
           <button class="btn btn--commit" type="button" id="heightBtn">高さを記録(AD1:AD3)</button>
         </div>
       </section>
-      <section class="card">
-        <header><h3>シート</h3></header>
-        <div class="pad">
-          <div class="btn-row">
-            <button class="btn btn--danger" type="button" id="newBtn">ｼｰﾄ発行(新規)</button>
-          </div>
-        </div>
-      </section>
     </div>
 
     <!-- 中央: シートの上部(公差など)と測定の表 -->
@@ -71,23 +63,26 @@
       <div class="zk-flash" id="flash" hidden></div>
     </div>
 
-    <!-- 右: 次に測る欄・入力・操作 -->
-    <div class="zk__col">
-      <div class="next" id="nextBox"><small>現在カーソル位置</small><b id="nextName">-</b><small id="nextHint"></small></div>
+    <!-- 右(2026-12-06 現場の声「右側の欄も押しやすく」。キャスクと同じ並び): よく押す順に上から。
+         現在カーソル位置は表の上の帯に出すので、ここは隠す。めったに押さない「ｼｰﾄ発行(新規)」は一番下に離す -->
+    <div class="zk__col zk-side">
+      <div class="next" id="nextBox" hidden><small>現在カーソル位置</small><b id="nextName">-</b><small id="nextHint"></small></div>
+      <section class="card side-ops">
+        <header><h3>操作</h3></header>
+        <div class="pad">
+          <div class="btn-grid" id="prints"></div>
+          <div class="btn-grid">
+            <button class="btn" type="button" id="emptyBtn">厚の空き欄へ</button>
+            <button class="btn" type="button" id="judgeWinBtn" title="VBA の判定表示のように、板No・位置・○×を別の窓に大きく出します">判定を別窓で</button>
+          </div>
+          <ul class="zk-files" id="reports"></ul>
+        </div>
+      </section>
       <!-- 2026-11-26(現場の声): 入力欄・「この欄を消す」は見せない(通常検査と同じ)。表のセルを選んで、そのまま打つ・測る -->
       <label class="recv sheet-recv" id="recvBox" for="measIn"><span class="recv__state" id="recvState">受信待ち</span>
         <input class="recv__in" id="measIn" autocomplete="off" aria-label="選んだセルへ入れる(測定器・キーボード)" tabindex="-1">
         <small class="sheet-keys">セルを押して選ぶ → 測る / 打って Enter ・ 矢印キーで移動 ・ Delete・Back space で消す</small>
       </label>
-      <div class="btn-row"><button class="btn" type="button" id="emptyBtn">厚の空き欄へ</button>
-        <button class="btn" type="button" id="judgeWinBtn" title="VBA の判定表示のように、板No・位置・○×を別の窓に大きく出します">判定を別窓で大きく表示</button></div>
-      <section class="card">
-        <header><h3>印刷・保存</h3></header>
-        <div class="pad">
-          <div class="btn-row" id="prints"></div>
-          <ul class="zk-files" id="reports"></ul>
-        </div>
-      </section>
       <section class="card">
         <header><h3>記録</h3></header>
         <div class="pad">
@@ -95,6 +90,10 @@
           <p class="muted zk-pending" id="pending"></p>
         </div>
       </section>
+      <!-- めったに押さないもの(間違えて押さないよう下に離す) -->
+      <div class="btn-row side-rare">
+        <button class="btn btn--sm btn--danger" type="button" id="newBtn">ｼｰﾄ発行(新規)</button>
+      </div>
     </div>
   </div>
 </div>

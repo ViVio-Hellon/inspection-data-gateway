@@ -231,7 +231,7 @@ function renderRight(v) {
   $("nextHint").textContent = v.open ? "" : "画面を開いていません";
   $("emptyBtn").hidden = !v.can_next_empty;
   $("prints").replaceChildren(...v.prints.map((p) => {
-    const b = el("button", "btn btn--print", p.label);
+    const b = el("button", "btn btn--commit btn--print", p.label);
     b.type = "button";
     b.addEventListener("click", () => op("print", { which: p.which }));
     return b;
