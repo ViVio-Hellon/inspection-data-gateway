@@ -141,3 +141,13 @@
 .cask__top .tol td { white-space: nowrap; min-width: 3.2em; padding: 1px 4px; }
 .cask__top .tol th { white-space: nowrap; }
 .cask__top .reg-empty { font-size: var(--fs-sm); margin: 0; }
+
+/* 2026-12-06(現場の声「右側の欄も押しやすく」): よく押すボタンは大きく上に、めったに押さないものは下に小さく */
+.cask__side { gap: 8px; }
+.cask__side .side-ops .pad { gap: 6px; }
+.cask__side .side-ops .btn { min-height: 46px; font-size: var(--fs-md, 1rem); font-weight: 700; }
+.cask__side .side-ops .pair .input { height: 40px; font-size: 1.1rem; }
+.cask__side .flash span { font-size: 36px; }
+.cask__side .read-note, .cask__side .sheet-keys { font-size: var(--fs-2xs); }
+.cask__side .log-lines { max-height: 4.5em; overflow: auto; }
+.cask__side .side-rare { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--rule); justify-content: space-between; }

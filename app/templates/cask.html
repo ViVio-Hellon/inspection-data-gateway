@@ -77,9 +77,35 @@
     </section>
 
     <div class="cask__side">
-      <div class="next" id="nextBox"><small>現在カーソル位置</small><b id="nextName">-</b><small id="nextHint"></small></div>
-      <button class="btn wide" type="button" id="judgeWinBtn" title="VBA の判定表示(UFcount)のように、板No・位置・○×を別の窓に大きく出します">判定を別窓で大きく表示</button>
+      <!-- 2026-12-06(現場の声「右側の欄も押しやすく」): よく押す順に上から。現在カーソル位置は表の上の帯に出すので、ここは小さく -->
+      <div class="next" id="nextBox" hidden><small>現在カーソル位置</small><b id="nextName">-</b><small id="nextHint"></small></div>
       <div class="flash" id="flash" hidden><span id="flashMark"></span><small id="flashText"></small></div>
+      <section class="card side-ops">
+        <header><h3>操作</h3></header>
+        <div class="pad">
+          <div class="btn-grid">
+            <button class="btn btn--commit" type="button" id="printBtn">印刷</button>
+            <button class="btn" type="button" id="saveBtn">ｻｰﾊﾞｰ保存</button>
+            <button class="btn" type="button" id="defBtn">不良要因 <span class="lv" id="defLv"></span></button>
+            <button class="btn" type="button" id="judgeWinBtn" title="VBA の判定表示(UFcount)のように、板No・位置・○×を別の窓に大きく出します">判定を別窓で</button>
+          </div>
+          <a class="btn wide" id="reportLink" target="_blank" rel="noopener" hidden>帳票を開く(印刷)</a>
+          <p class="muted small" id="savedNote"></p>
+        </div>
+      </section>
+      <section class="card side-ops">
+        <header><h3>転送(梱包の板番号)</h3></header>
+        <div class="pad">
+          <div class="pair">
+            <label>Start板番号<input class="input" id="f_min_text" data-field="min_text" autocomplete="off" inputmode="numeric"></label>
+            <label>End板番号<input class="input" id="f_max_text" data-field="max_text" autocomplete="off" inputmode="numeric"></label>
+          </div>
+          <button class="btn btn--commit wide" type="button" id="transferBtn">決定(転送)</button>
+          <a class="btn wide" href="/ainput" id="ainLink" hidden>Aインプットへ</a>
+          <ul class="labels" id="labels"></ul>
+          <dl class="kv-grid" id="mmKv"></dl>
+        </div>
+      </section>
       <div class="btn-row read-row">
         <button class="btn btn--sm" type="button" id="readToggle" aria-pressed="true" title="測定のたびに、板No と位置を読み上げます(VBA の 読上げ ON/OFF)">読み上げ ON</button>
         <button class="btn btn--sm" type="button" id="readNow" title="いまの板No と位置をもう一度読み上げます">もう一度読む</button>
@@ -91,33 +117,11 @@
         <small class="sheet-keys">セルを押して選ぶ → 測る / 打って Enter ・ 矢印キーで移動 ・ Delete で消す ・ Back space で直前の入力を取り消す</small>
       </label>
       <ul class="log-lines" id="recent"></ul>
-      <section class="card">
-        <header><h3>操作</h3></header>
-        <div class="pad">
-          <div class="btn-grid">
-            <button class="btn btn--commit" type="button" id="printBtn">印刷</button>
-            <button class="btn" type="button" id="saveBtn">ｻｰﾊﾞｰ保存</button>
-            <button class="btn" type="button" id="newBtn">キャスク新規検査</button>
-          </div>
-          <a class="btn wide" id="reportLink" target="_blank" rel="noopener" hidden>帳票を開く(印刷)</a>
-          <p class="muted small" id="savedNote"></p>
-          <button class="btn wide" type="button" id="defBtn">不良要因 <span class="lv" id="defLv"></span></button>
-          <div class="btn-row"><button class="btn btn--sm" type="button" id="closeBtn">閉じる(検査へ戻る)</button></div>
-        </div>
-      </section>
-      <section class="card">
-        <header><h3>転送(梱包の板番号)</h3></header>
-        <div class="pad">
-          <div class="pair">
-            <label>Start板番号<input class="input" id="f_min_text" data-field="min_text" autocomplete="off" inputmode="numeric"></label>
-            <label>End板番号<input class="input" id="f_max_text" data-field="max_text" autocomplete="off" inputmode="numeric"></label>
-          </div>
-          <button class="btn btn--commit wide" type="button" id="transferBtn">決定(転送)</button>
-          <ul class="labels" id="labels"></ul>
-          <dl class="kv-grid" id="mmKv"></dl>
-          <a class="btn wide" href="/ainput" id="ainLink" hidden>Aインプットへ</a>
-        </div>
-      </section>
+      <!-- めったに押さないもの(間違えて押さないよう下に離す) -->
+      <div class="btn-row side-rare">
+        <button class="btn btn--sm" type="button" id="newBtn">キャスク新規検査</button>
+        <button class="btn btn--sm" type="button" id="closeBtn">閉じる(検査へ戻る)</button>
+      </div>
     </div>
   </div>
 </div>
