@@ -91,3 +91,13 @@ body[data-zk-mode="5N"] .zk-table th.g--歪 small { color: var(--state-error); f
 /* 2026-12-06(通常検査と同じ見せ方): 表は画面の残りの高さいっぱいに(上に「現在カーソル位置」の帯が入る分を引く) */
 .zk-tablewrap { height: calc(100vh - 350px); max-height: none; }
 .zk__center .nextbar { margin: 0; }
+
+/* 2026-12-06(現場の声「右側の欄も押しやすく」。キャスクと同じ): よく押すボタンは大きく上に、ｼｰﾄ発行は下に離して小さく */
+.zk-side { gap: 8px; }
+.zk-side .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.zk-side .side-ops .pad { display: flex; flex-direction: column; gap: 6px; }
+.zk-side .side-ops .btn { min-height: 46px; font-weight: 700; justify-content: center; }
+.zk-side #prints .btn:only-child { grid-column: 1 / -1; }
+.zk-side .sheet-keys { font-size: var(--fs-2xs); }
+.zk-side .log-lines { max-height: 6em; overflow: auto; }
+.zk-side .side-rare { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--rule); }
