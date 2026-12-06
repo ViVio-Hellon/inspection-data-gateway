@@ -573,7 +573,7 @@ class Session:
             # 品質基準画面と同じく、ロットの検番で引く。
             from .quality_session import ken_no_of
             ken = st.ken_no_caption or ken_no_of(st.lot, lot_data, st.dbflag)
-            qp = quality.dist_array(st.lot, ken, quality.hiki_arr_create(st.lot, dbflag=st.dbflag), lot_data)
+            qp = quality.dist_array(st.lot, ken, quality.hiki_arr_create(st.lot), lot_data)
             env.messages.extend(qp.messages)
             wiring.apply_values(st, qp.uf1)
         except (vbx.TypeMismatch, quality.VbaRuntimeError, IndexError) as e:
