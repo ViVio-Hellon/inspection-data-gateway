@@ -1244,7 +1244,7 @@ def _dbqp_end(res: QpResult, naka_sika: str, mimi_sika: str, execution: str, upd
 # HikiArrCreate / DistArray / FormReflectDist(QP L1867-2055)
 # ------------------------------------------------------------------
 def hiki_arr_create(lot_no: str, main_db: Union[str, Path, None] = None,
-                    next_db: Union[str, Path, None] = None) -> Optional[list[tuple[str, str]]]:
+                    next_db: Union[str, Path, None] = None, dbflag: str = "") -> Optional[list[tuple[str, str]]]:
     """QP.HikiArrCreate (QP:1867-1909)。引当の (受注_納入先名称, 受注_取引先名称) を行順に。
 
     Main(MainPath)で列・行が取れなければ Next(NextPath)。行が Next から来ても列番号は Main のもの(VBA どおり)。
@@ -1256,12 +1256,13 @@ def hiki_arr_create(lot_no: str, main_db: Union[str, Path, None] = None,
         return None
     if main_db is None and next_db is None:
         from . import lot_ledger
-        f = lot_ledger.read_fields("SIKAHIKINOW")
+        # 2026-12-06: 「控えから読む」(DBflag)のときは控えだけ(元の台帳が更新途中の日に、古いお客様で照合しない)
+        f = lot_ledger.read_fields("SIKAHIKINOW", dbflag)
         if not f.found:
             raise datasource.DbMissing(f"DB ファイルが見つかりません: {f.file_path}")
         if f.cols is None:
             return None
-        rows = lot_ledger.read_rows("SIKAHIKINOW", "[ﾛｯﾄ番号]='" + lot_no + "'").rows
+        rows = lot_ledger.read_rows("SIKAHIKINOW", "[ﾛｯﾄ番号]='" + lot_no + "'", dbflag).rows
         if rows is None:
             return None
         c_nou, c_tori = col_of(f.cols, "受注_納入先名称"), col_of(f.cols, "受注_取引先名称")
