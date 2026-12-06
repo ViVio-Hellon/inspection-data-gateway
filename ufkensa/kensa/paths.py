@@ -324,10 +324,64 @@ def lot_second_forced() -> bool:
 
 
 def lot_mode(m: Optional[str] = None) -> str:
-    """仕掛台帳の読み方に使うモード。指定があればそれ、「控えから読む」中はオフライン、ほかは設定のモード。"""
+    """仕掛台帳の読み方に使うモード。指定があればそれ、「控えから読む」中はオフライン、ほかは設定のモード。
+
+    2026-12-06(現場の決まり): オンラインでも、元の台帳(第1)のフォルダに PLEASE WAIT.txt があれば
+    (作り直しの途中・途中で止まった)オフラインと同じ読み方にする(第2が元、足りない公差などは第1で補う)。
+    """
     if m:
         return m
-    return OFFLINE if lot_second_forced() else mode()
+    if lot_second_forced():
+        return OFFLINE
+    md = mode()
+    if md == ONLINE and updating_minutes() is not None:
+        return OFFLINE
+    return md
+
+
+#: 台帳を作り直している間、元の台帳(第1パス)のフォルダに置かれる印(VBA の FileDesignation が見るファイル)
+UPDATING_FLAG = "PLEASE WAIT.txt"
+#: これより長く残っていたら「作り直しが途中で止まった」と知らせる(分。2026-12-06 ご指示)
+UPDATING_STUCK_MIN = 30
+_upd_cache: tuple[float, str, Optional[float]] = (0.0, "", None)
+
+
+def updating_minutes() -> Optional[float]:
+    """第1パスのフォルダに PLEASE WAIT.txt があれば、置かれてからの分。無ければ None(2 秒だけ覚えておく)。"""
+    global _upd_cache
+    first = slot_value(LOT, FIRST)
+    now = time.time()
+    t, key, val = _upd_cache
+    if key == first and now - t < 2.0:
+        return val
+    val = None
+    if first:
+        try:
+            st = to_local(join(first, UPDATING_FLAG)).stat()
+            val = max(0.0, (now - st.st_mtime) / 60.0)
+        except (OSError, ValueError):
+            val = None
+    _upd_cache = (now, first, val)
+    return val
+
+
+def _clear_updating() -> None:
+    global _upd_cache
+    _upd_cache = (0.0, "", None)
+
+
+def updating_text() -> str:
+    """PLEASE WAIT.txt で第2へ切り替えたときの知らせ(無ければ "")。"""
+    if mode() != ONLINE:
+        return ""
+    mins = updating_minutes()
+    if mins is None:
+        return ""
+    if mins >= UPDATING_STUCK_MIN:
+        return (f"元の台帳(第1パス)の作り直しが止まっています({UPDATING_FLAG} が {int(mins)} 分前から残っています)。"
+                "第2パスの台帳で読みました(足りない公差などだけ第1で補っています)")
+    return (f"元の台帳(第1パス)は作り直しの途中です({UPDATING_FLAG} があります)。"
+            "第2パスの台帳で読みました(足りない公差などだけ第1で補っています)")
 
 
 # ------------------------------------------------------------------
@@ -680,25 +734,6 @@ def readable(path: Union[str, Path]) -> bool:
         return False
 
 
-#: 台帳を作り直している間、元の台帳(第1パス)のフォルダに置かれる印(VBA の FileDesignation が見るファイル)
-UPDATING_FLAG = "PLEASE WAIT.txt"
-
-
-def main_updating() -> bool:
-    """元の台帳(第1パス)のフォルダに PLEASE WAIT.txt があるか(2026-12-06)。
-
-    D26 改(11-03)で、これを見て勝手に控えへ切り替える VBA の決まりは外したまま。ここは
-    「更新が途中で止まった元の台帳で、控えの空欄を埋めない」「元の台帳を読むときに知らせる」ためだけに使う。
-    """
-    first = slot_value(LOT, FIRST)
-    if not first:
-        return False
-    try:
-        return to_local(join(first, UPDATING_FLAG)).is_file()
-    except (OSError, ValueError):
-        return False
-
-
 def lot_usable(path_text: str) -> bool:
     """仕掛 DB を読めるか = 手元へ写せたか(写せなければ読まない。D26)。"""
     from . import lot_copy
@@ -1011,3 +1046,11 @@ def overview(m: Optional[str] = None) -> list[dict[str, Any]]:
     order = {k: n for n, k in enumerate(k for _, _, keys in SECTIONS for k in keys)}
     rows.sort(key=lambda r: order.get(r["key"], len(order)))
     return rows
+
+
+def _register_caches() -> None:
+    from . import cache_registry
+    cache_registry.register("paths.updating", _clear_updating, lambda: 1 if _upd_cache[1] else 0)
+
+
+_register_caches()

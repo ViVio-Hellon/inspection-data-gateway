@@ -539,12 +539,6 @@ def read_lot_row(cb_text: str, dbflag: str = "") -> LotRow:
     on_first = bool(base) and _same_file(base, first)
     other = second if on_first else first
     notes: list[str] = []
-    # 2026-12-06(現場で起きた最悪のケース): 元の台帳の作り直しが途中で止まり PLEASE WAIT.txt が残った日。
-    # 控え(第2)を作り直して「控えから読む」で登録しても、控えの空欄を途中の元の台帳の値で埋めていた
-    # (オーダー公差が空のロットで、古い値の公差になった)。更新中の元の台帳では埋めない
-    if not on_first and base and paths.main_updating():
-        other = ""
-        notes.append(f"元の台帳(第1パス)は更新中のため({paths.UPDATING_FLAG} があります)、控えの空欄を元の台帳で埋めていません")
     order: list[str] = []
     for f in (base, other):
         if f and not any(_same_file(f, o) for o in order):
@@ -646,15 +640,9 @@ def _acc_reflec_body(screen: LotScreen, out: LotReflect, file_path: str,
     lr = read_lot_row(screen.cb_text, screen.dbflag)
     cols, values = lr.cols, lr.values
     out.lot_notes = lr.notes
-    if paths.main_updating():
-        if lr.path and _same_file(lr.path, first_lot_file()):
-            out.messages.append(Message(
-                f"元の台帳(第1パス)は更新中です({paths.UPDATING_FLAG} があります)。値が途中のことがあります。"
-                "「控え(第2)から読む」にして、ロットを登録し直してください", WARN, source="2026-12-06"))
-        elif lr.path:
-            out.messages.append(Message(
-                f"元の台帳(第1パス)は更新中のため({paths.UPDATING_FLAG} があります)、控え(第2)だけで登録しました", INFO,
-                source="2026-12-06"))
+    upd = paths.updating_text()          # 2026-12-06: PLEASE WAIT.txt で第2へ切り替えたことを知らせる
+    if upd:
+        out.messages.append(Message(upd, WARN, source="2026-12-06"))
     if lr.path:
         out.db_path = lr.path
     if values is None:
