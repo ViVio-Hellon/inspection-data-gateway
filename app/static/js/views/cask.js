@@ -8,6 +8,7 @@
 
 import { mayRefocus } from "../focus_guard.js";
 import { sheetInput } from "../sheet_input.js";
+import { groupKey, range, addBar, judgeCell, renderBar } from "../sheet_look.js";
 import { publishJudge } from "../judge_bus.js";
 import { openWindow } from "../desktop.js";
 import { api, tokenUrl } from "../api.js";
@@ -105,26 +106,42 @@ function renderTop(v) {
 }
 
 // ---- 表 ---------------------------------------------------------------
+/* 2026-12-06(現場の声「エクセルのシートから離れられていない」): 通常検査の測定表と同じ見せ方(sheet_look.js)。
+   並び(板No・位置・回数)はそのまま。まとまりの色・公差の行・公差の中の位置の線・行の OK/NG 札 */
+let tolRanges = {};
+function tolOf(group) { return ["厚", "巾", "丈"].includes(group) ? tolRanges[group] || null : null; }
+
 function buildHead(cols) {
   const t = $("caskGrid");
+  t.classList.add("sgrid");
   const groups = document.createElement("tr");
   const labels = document.createElement("tr");
+  const tols = document.createElement("tr");
+  tols.className = "sl-tol";
   const g0 = document.createElement("th"); g0.className = "no"; g0.textContent = "";
   const l0 = document.createElement("th"); l0.className = "no"; l0.textContent = "No";
-  groups.append(g0); labels.append(l0);
-  let prev = null, span = null;
+  const t0 = document.createElement("th"); t0.className = "no"; t0.textContent = "公差";
+  groups.append(g0); labels.append(l0); tols.append(t0);
+  let prev = null, span = null, tspan = null;
   for (const c of cols) {
     const n = (c.judge ? 2 : 1);
     if (c.hidden) continue;
+    const g = `g-${groupKey(c.group)}`;
     if (c.group !== prev) {
-      span = document.createElement("th"); span.textContent = c.group; span.colSpan = n;
+      span = document.createElement("th"); span.textContent = c.group; span.colSpan = n; span.className = g;
       groups.append(span); prev = c.group;
-    } else { span.colSpan += n; }
-    const th = document.createElement("th"); th.textContent = c.label; th.colSpan = n;
+      const r = tolOf(c.group);
+      tspan = document.createElement("th"); tspan.colSpan = n; tspan.className = g;
+      tspan.textContent = r ? `${r[0]}〜${r[1]}` : "";
+      tols.append(tspan);
+    } else { span.colSpan += n; tspan.colSpan += n; }
+    const th = document.createElement("th"); th.textContent = c.label; th.colSpan = n; th.className = g;
     labels.append(th);
   }
+  const gj = document.createElement("th"); gj.textContent = "判定"; gj.rowSpan = 3; gj.className = "sl-judgeh";
+  groups.append(gj);
   const thead = document.createElement("thead");
-  thead.append(groups, labels);
+  thead.append(groups, labels, tols);
   const tbody = document.createElement("tbody");
   tbody.id = "caskBody";
   t.replaceChildren(thead, tbody);
@@ -137,28 +154,47 @@ function buildRow(r, cols) {
   tr.dataset.row = row;
   const th = document.createElement("th"); th.className = "no"; th.textContent = no;
   tr.append(th);
+  let prev = null, any = false, ng = false;
   cells.forEach(([val, mark, flags], i) => {
     const c = cols[i];
     if (c.hidden) return;
+    const g = `g-${groupKey(c.group)}`;
+    const first = c.group !== prev ? " sl-first" : "";
+    prev = c.group;
     const td = document.createElement("td");
     td.dataset.col = c.col;
-    td.className = flags + (c.col === 21 ? " mark" : "") + (c.col === 23 ? " note" : "");
+    td.className = flags + (c.col === 21 ? " mark" : "") + (c.col === 23 ? " note" : "") + ` ${g}${first}`;
     td.textContent = val;
+    if (flags.split(" ").includes("ng")) ng = true;
+    if (val !== "" && Number.isFinite(parseFloat(val)) && tolOf(c.group)) { any = true; addBar(td, val, tolOf(c.group)); }
     tr.append(td);
     if (c.judge) {
       const tj = document.createElement("td");
       tj.dataset.col = c.judge;
-      tj.className = "mark " + flags.split(" ").filter((x) => x === "ok" || x === "ng").join(" ");
+      tj.className = "mark " + flags.split(" ").filter((x) => x === "ok" || x === "ng").join(" ") + ` ${g}`;
       tj.textContent = mark;
       tr.append(tj);
     }
     if (flags.includes("sel")) tr.classList.add("cur");
   });
+  tr.append(judgeCell(any, ng));
   return tr;
 }
 
+/** 表の上の「現在カーソル位置」帯(通常検査と同じ) */
+function renderNext(v) {
+  const n = v.next;
+  if (!n || !v.visible) { renderBar($("nextBar"), {}); return; }
+  const col = (v.columns || []).find((c) => c.col === n.col || c.judge === n.col);
+  const group = col ? col.group : "";
+  const r = tolOf(group);
+  renderBar($("nextBar"), { pos: n.no ? `No.${n.no}` : "", item: n.label, g: col ? groupKey(group) : "",
+    tol: r ? `${r[0]} 〜 ${r[1]}` : "", hint: n.locked ? "このセルは保護されています(入力できません)" : "" });
+}
+
 function renderGrid(v) {
-  const sig = JSON.stringify(v.columns);
+  tolRanges = Object.fromEntries((v.header.tolerance || []).map((x) => [x.name, range(x.lo, x.hi)]));
+  const sig = JSON.stringify(v.columns) + JSON.stringify(tolRanges);
   if (sig !== colSig) { buildHead(v.columns); colSig = sig; }
   const body = $("caskBody");
   const seen = new Set();
@@ -182,6 +218,8 @@ function renderGrid(v) {
   more.firstChild.textContent = last < v.total_rows ? `… ${v.total_rows} 枚まで(入力に合わせて表示します)` : "";
   body.append(more);
   text($("rowsLv"), `${v.rows.length} / ${v.total_rows} 行を表示`);
+  renderNext(v);
+  document.body.classList.toggle("rail-slim", !!v.visible);   // 測定中は左のメニューを番号だけに(通常検査と同じ)
   scrollToNext(v);
 }
 

@@ -87,3 +87,7 @@ body[data-zk-mode="5N"] .zk-table th.g--歪 small { color: var(--state-error); f
 .zk-form .input { height: 30px; min-width: 0; width: 100%; box-sizing: border-box; }
 .zk-pair label { min-width: 0; }
 .zk-kenh .input { width: 5em; }
+
+/* 2026-12-06(通常検査と同じ見せ方): 表は画面の残りの高さいっぱいに(上に「現在カーソル位置」の帯が入る分を引く) */
+.zk-tablewrap { height: calc(100vh - 350px); max-height: none; }
+.zk__center .nextbar { margin: 0; }
