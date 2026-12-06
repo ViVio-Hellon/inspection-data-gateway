@@ -680,6 +680,25 @@ def readable(path: Union[str, Path]) -> bool:
         return False
 
 
+#: 台帳を作り直している間、元の台帳(第1パス)のフォルダに置かれる印(VBA の FileDesignation が見るファイル)
+UPDATING_FLAG = "PLEASE WAIT.txt"
+
+
+def main_updating() -> bool:
+    """元の台帳(第1パス)のフォルダに PLEASE WAIT.txt があるか(2026-12-06)。
+
+    D26 改(11-03)で、これを見て勝手に控えへ切り替える VBA の決まりは外したまま。ここは
+    「更新が途中で止まった元の台帳で、控えの空欄を埋めない」「元の台帳を読むときに知らせる」ためだけに使う。
+    """
+    first = slot_value(LOT, FIRST)
+    if not first:
+        return False
+    try:
+        return to_local(join(first, UPDATING_FLAG)).is_file()
+    except (OSError, ValueError):
+        return False
+
+
 def lot_usable(path_text: str) -> bool:
     """仕掛 DB を読めるか = 手元へ写せたか(写せなければ読まない。D26)。"""
     from . import lot_copy
