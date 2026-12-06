@@ -4,6 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/kensa.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cask.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sheet_look.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pack_dialog.css') }}">
 <div class="cask" id="cask">
   <!-- 2026-11-24(現場の声): ゼロ校正がまだの間は大きく出す(測定値は表に入れない) -->
@@ -65,7 +66,8 @@
   <div class="cask__main">
     <section class="card cask__sheet">
       <header><h3>キャスク検査</h3><span class="lv lv--info" id="rowsLv"></span></header>
-      <div class="cask__scroll" id="scroll">
+      <div class="nextbar" id="nextBar" hidden aria-live="polite"></div>
+      <div class="cask__scroll sl-wrap" id="scroll">
         <table class="cgrid" id="caskGrid" aria-label="キャスク検査の測定値"></table>
       </div>
       <div class="closed" id="closed" hidden>
@@ -75,7 +77,7 @@
     </section>
 
     <div class="cask__side">
-      <div class="next" id="nextBox"><small>次に入力するセル</small><b id="nextName">-</b><small id="nextHint"></small></div>
+      <div class="next" id="nextBox"><small>現在カーソル位置</small><b id="nextName">-</b><small id="nextHint"></small></div>
       <button class="btn wide" type="button" id="judgeWinBtn" title="VBA の判定表示(UFcount)のように、板No・位置・○×を別の窓に大きく出します">判定を別窓で大きく表示</button>
       <div class="flash" id="flash" hidden><span id="flashMark"></span><small id="flashText"></small></div>
       <div class="btn-row read-row">

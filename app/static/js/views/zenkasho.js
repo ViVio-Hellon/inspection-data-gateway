@@ -12,6 +12,7 @@
 import { openWindow } from "../desktop.js";
 import { mayRefocus } from "../focus_guard.js";
 import { sheetInput } from "../sheet_input.js";
+import { groupKey, range, addBar, judgeCell, renderBar } from "../sheet_look.js";
 import { publishJudge } from "../judge_bus.js";
 import { api, tokenUrl } from "../api.js";
 import { toastError } from "../toast.js";
@@ -51,7 +52,7 @@ function focusMeas() {
   if (!$("measIn")) return;
   const a = document.activeElement;
   if (document.querySelector("dialog[open]") || !mayRefocus()) return;
-  if (!a || !a.matches("input, select, textarea") || a === $("measIn")) $("measIn").focus();
+  if (!a || !a.matches("input, select, textarea") || a === $("measIn")) $("measIn").focus({ preventScroll: true });
 }
 
 // --- 上: 作業の切替 ---------------------------------------------------
@@ -142,21 +143,27 @@ function renderHead(v) {
   }));
 }
 
+/* 2026-12-06(現場の声「エクセルのシートから離れられていない」): 通常検査の測定表と同じ見せ方(sheet_look.js)。
+   並び(板No・位置・回数)はそのまま。まとまりの色・公差・公差の中の位置の線・行の OK/NG 札・表の上の現在カーソル位置 */
 function renderTable(v) {
   const t = $("sheet");
+  t.classList.add("sgrid");
+  const tolOf = Object.fromEntries(v.groups.map((x) => [x.label, ["厚", "幅", "丈"].includes(x.label) ? range(x.tol) : null]));
   const thead = el("thead");
   const g = el("tr", "grp");
   g.append(el("th", "no", "No"));
   for (const x of v.groups) {
-    const th = el("th", `g g--${x.label}`);
+    const th = el("th", `g g--${x.label} g-${groupKey(x.label)}`);
     th.colSpan = x.span;
     th.append(el("b", "", x.label));
     if (x.tol) th.append(el("small", "", x.tol));
     g.append(th);
   }
+  const gj = el("th", "sl-judgeh", "判定"); gj.rowSpan = 2;
+  g.append(gj);
   const h = el("tr", "lab");
   h.append(el("th", "no", ""));
-  for (const c of v.columns) h.append(el("th", `k-${c.kind}`, c.label));
+  for (const c of v.columns) h.append(el("th", `k-${c.kind} g-${groupKey(c.group)}`, c.label));
   thead.append(g, h);
   const tbody = el("tbody");
   const ac = v.active;
@@ -164,22 +171,46 @@ function renderTable(v) {
     const tr = el("tr");
     if (ac && ac.r === row.r) tr.className = "currow";
     tr.append(el("th", "no", row.no));
+    let prev = null, any = false, ng = false;
     row.cells.forEach(([text, cls], i) => {
       const col = v.columns[i];
-      const td = el("td", `k-${col.kind} ${cls || ""}`.trim(), text);
+      const first = col.group !== prev ? " sl-first" : "";
+      prev = col.group;
+      const td = el("td", `k-${col.kind} ${cls || ""} g-${groupKey(col.group)}${first}`.trim(), text);
       td.dataset.r = row.r; td.dataset.c = col.c;
       if (ac && ac.r === row.r && ac.c === col.c) td.classList.add("cur");
+      if ((cls || "").split(" ").includes("ng")) ng = true;
+      if (col.kind === "v" && text !== "" && Number.isFinite(parseFloat(text))) {
+        any = true;
+        if (tolOf[col.group]) addBar(td, text, tolOf[col.group]);
+      }
       tr.append(td);
     });
+    tr.append(judgeCell(any, ng));
     tbody.append(tr);
   }
   t.replaceChildren(thead, tbody);
   const key = ac ? `${v.page}:${ac.r}:${ac.c}` : "";
   if (key && key !== lastActive) {
     const cur = t.querySelector("td.cur");
-    if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // 表の中だけを動かす(画面全体は動かさない。上の帯・公差が隠れないように)
+    if (cur) {
+      const box = $("tableWrap");
+      const head = t.tHead ? t.tHead.offsetHeight : 0;
+      const top = cur.offsetTop, h = cur.offsetHeight;
+      if (top - head < box.scrollTop || top + h > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - head - h);
+      const judge = 80, left = cur.offsetLeft, w = cur.offsetWidth;
+      if (left < box.scrollLeft + 60 || left + w > box.scrollLeft + box.clientWidth - judge) box.scrollLeft = Math.max(0, left - 120);
+    }
   }
   lastActive = key;
+  // 表の上の「現在カーソル位置」帯
+  const col = ac ? v.columns.find((c) => c.c === ac.c) : null;
+  const r = col ? tolOf[col.group] : null;
+  const m = ac ? /^(No\.\d+)\s+(.*)$/.exec(ac.label || "") : null;
+  renderBar($("nextBar"), ac ? { pos: m ? m[1] : "", item: m ? m[2] : ac.label, g: col ? groupKey(col.group) : "",
+    tol: r ? `${r[0]} 〜 ${r[1]}` : "" } : {});
+  document.body.classList.toggle("rail-slim", !!v.open);   // 測定中は左のメニューを番号だけに(通常検査と同じ)
 }
 
 function renderFlash(v) {
@@ -294,7 +325,7 @@ function init() {
     if (!e.target.closest("input, select, textarea, dialog, a")) setTimeout(focusMeas, 0);
   });
   api.get("/api/zenkasho/state").then((res) => { render(res.view); return op("start"); }).catch(toastError);
-  $("measIn").focus();
+  $("measIn").focus({ preventScroll: true });
 }
 
 init();

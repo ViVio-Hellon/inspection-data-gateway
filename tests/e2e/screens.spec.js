@@ -43,6 +43,13 @@ const PTY = process.env.E2E_PTY || "-";
       const row = v.rows.find((r) => r[0] === 7);
       check(row && row[2][cols.indexOf(2)][0] === "36", S.step, "受信機の値がキャスクの欄(7,2)に入る");
     }
+    // 2026-12-06: 通常検査と同じ見せ方(現在カーソル位置の帯・まとまりの色・行の判定の札)
+    check(await page.locator("#nextBar").isVisible(), S.step, "表の上に現在カーソル位置の帯");
+    check(/現在カーソル位置/.test(await page.locator("#nextBar").innerText()), S.step, "帯の言葉");
+    check(await page.locator("#caskGrid thead th.g-atu").count() > 0, S.step, "厚のまとまりの色");
+    check(await page.locator("#caskGrid thead tr.sl-tol").count() === 1, S.step, "公差の行");
+    check(await page.locator("#caskGrid tbody td.sl-judge").count() > 0, S.step, "行の判定の欄");
+    await shot(page, "cask_grid");
     await page.click("#newBtn");
     const qc = await answer("no");
     check(qc && /新規発行しますか/.test(qc.text) && qc.yes === "はい" && qc.no === "いいえ", S.step,
@@ -76,6 +83,10 @@ const PTY = process.env.E2E_PTY || "-";
       "新規発行の問い(はい/いいえ) " + JSON.stringify(qz));
     v = (await json("GET", "/api/zenkasho/state")).view;
     check(JSON.stringify(v).includes("25.031") || PTY === "-", S.step, "いいえ → シートは消さない");
+    check(await page.locator("#sheet thead th.g-atu").count() > 0, S.step, "厚のまとまりの色");
+    check(await page.locator("#sheet tbody td.sl-judge").count() > 0, S.step, "行の判定の欄");
+    check(/現在カーソル位置/.test(await page.locator("#nextBar").innerText()), S.step, "表の上に現在カーソル位置の帯");
+    await page.evaluate(() => { for (const e of [document.scrollingElement, document.querySelector("main")]) if (e) e.scrollTop = 0; });
     await shot(page, "zenkasho");
 
     // ---- Aインプット ------------------------------------------------------------

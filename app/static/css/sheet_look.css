@@ -1,0 +1,56 @@
+/* キャスク・全ヵ所の表を通常検査の測定表と同じ見せ方に(2026-12-06。sheet_look.js)。表示だけ */
+.sl-wrap { container-type: inline-size; }
+.sgrid { --mg-fs: clamp(.95rem, 1.35cqi, 1.6rem); border-collapse: separate !important; border-spacing: 3px !important; }
+.sgrid td { font-size: var(--mg-fs) !important; height: 2.2em !important; padding: 3px 6px !important; border-radius: var(--radius-xs);
+  background: var(--sunken); border: 2px solid transparent !important; vertical-align: middle; }
+.sgrid thead th { font-size: var(--fs-sm) !important; }
+.sgrid tbody th.no { font-size: calc(var(--mg-fs) * 1.05) !important; color: var(--ink) !important; font-weight: 800; min-width: 2.6em; }
+
+/* まとまりの色(kensa.css と同じ色) */
+.sgrid .g-atu { --g: var(--hue-blue); } .sgrid .g-hab { --g: var(--hue-green); } .sgrid .g-tak { --g: var(--hue-orange); }
+.sgrid .g-taik { --g: var(--hue-purple); } .sgrid .g-a { --g: var(--hue-slate); } .sgrid .g-b { --g: var(--hue-gray); }
+.sgrid thead th[class*="g-"] { border-top: 5px solid var(--g); background: color-mix(in srgb, var(--g) 22%, var(--surface)) !important;
+  color: var(--ink) !important; font-weight: 800; }
+.sgrid td.sl-first { border-left: 3px solid var(--g) !important; }
+.sgrid thead tr.sl-tol th { font-family: var(--mono); font-size: var(--fs-xs) !important; font-weight: 700; white-space: nowrap; }
+
+/* 状態(通常検査と同じ: 緑=OK・赤=NG・黄=カーソル) */
+.sgrid td.ok { background: var(--ok-bg) !important; color: var(--state-ok) !important; }
+.sgrid td.ng { background: var(--state-error) !important; color: var(--on-state) !important; font-weight: 800; }
+.sgrid td.sel, .sgrid td.cur { background: var(--mark-bg) !important; color: var(--mark-fg) !important; outline: 3px solid var(--focus); outline-offset: -1px; }
+.sgrid tr.cur th.no, .sgrid tr.currow th.no { background: var(--mark-bg) !important; color: var(--mark-fg) !important; border-radius: var(--radius-xs); }
+
+/* 公差の中の位置の線・行の判定の札(kensa.css の #mgrid と同じ形) */
+.sgrid .tbar { display: block; position: relative; height: 5px; margin: 3px 2px 0; border-radius: 3px; background: var(--rule); }
+.sgrid .tbar i { position: absolute; top: -2px; width: 7px; height: 9px; margin-left: -3px; border-radius: 2px; background: var(--state-ok); }
+.sgrid .tbar[data-z="edge"] i { background: var(--hue-orange); }
+.sgrid .tbar[data-z="out"] i { background: var(--state-error); }
+.sgrid td.sl-judge { background: transparent !important; text-align: center !important; min-width: 3.6em; cursor: default; }
+.sgrid .jbig { display: inline-block; min-width: 2.6em; padding: 2px 8px; border-radius: 8px; font-family: var(--sans); font-weight: 800;
+  font-size: calc(var(--mg-fs) * .95); }
+.sgrid .jbig--ok { background: var(--ok-bg); color: var(--state-ok); }
+.sgrid .jbig--ng { background: var(--state-error); color: var(--on-state); }
+
+/* 表の上の「現在カーソル位置」帯(kensa.css .nextbar と同じ) */
+.nextbar { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; padding: 4px 14px;
+  border-radius: var(--radius); background: var(--mark-bg); color: var(--mark-fg); border: 2px solid var(--focus); }
+.nextbar small { font-size: var(--fs-sm); }
+.nextbar__pos, .nextbar__item { font-size: clamp(1.4rem, 2vw, 2rem); line-height: 1.1; }
+.nextbar[data-g="atu"] .nextbar__item { color: var(--hue-blue); } .nextbar[data-g="hab"] .nextbar__item { color: var(--hue-green); }
+.nextbar[data-g="tak"] .nextbar__item { color: var(--hue-orange); } .nextbar[data-g="taik"] .nextbar__item { color: var(--hue-purple); }
+.nextbar__tol { font-family: var(--mono); font-size: clamp(1.05rem, 1.4vw, 1.4rem); font-weight: 700; }
+.nextbar__hint { margin-left: auto; opacity: .8; }
+
+/* 測定中は左のメニューを番号だけに(通常検査と同じ。表を大きく) */
+body.rail-slim .shell { grid-template-columns: 58px 1fr; }
+body.rail-slim .rail { padding: 6px 4px; }
+body.rail-slim .rail a { grid-template-columns: 1fr; padding: 6px 4px; justify-items: center; }
+body.rail-slim .rail .rail__text, body.rail-slim .rail .badge { display: none; }
+
+/* 見出し(まとまり・項目・公差の 3 段)はまとめて上に留める */
+.sgrid thead { position: sticky; top: 0; z-index: 3; background: var(--surface); }
+.sgrid thead th { position: static !important; top: auto !important; height: auto !important; }
+
+/* 行の判定の札は、表を横に動かしても右端に見えるように留める */
+.sgrid td.sl-judge { position: sticky; right: 0; z-index: 1; background: var(--surface) !important; box-shadow: -4px 0 6px -4px rgba(0,0,0,.25); }
+.sgrid th.sl-judgeh { position: sticky !important; right: 0; z-index: 4; background: var(--surface) !important; }
