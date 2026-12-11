@@ -111,3 +111,30 @@ class ZenPleaseWaitTest(zen_t.ZenBase):
         cache_registry.clear_all()
         d = self.open_ippan()
         self.assertEqual(self.thick(d), 19.8, self.texts(d))
+
+
+def age_flag(main: Path, minutes: int) -> None:
+    import os
+    import time
+    t = time.time() - minutes * 60
+    os.utime(main / "PLEASE WAIT.txt", (t, t))
+    cache_registry.clear_all()
+
+
+class CaskStuckTest(CaskPleaseWaitTest):
+    def test_old_flag_says_stuck(self) -> None:
+        age_flag(self.main, 40)
+        self.post("open")
+        d = self.post("lot", lot=LOT.lower())
+        texts = self.texts(d)
+        self.assertEqual(self.thick(d), 0.9, texts)
+        self.assertTrue(any("止まっています" in t and "40 分前" in t for t in texts), texts)
+
+
+class ZenStuckTest(ZenPleaseWaitTest):
+    def test_old_flag_says_stuck(self) -> None:
+        age_flag(self.main, 40)
+        d = self.open_ippan()
+        texts = self.texts(d)
+        self.assertEqual(self.thick(d), 0.9, texts)
+        self.assertTrue(any("止まっています" in t and "40 分前" in t for t in texts), texts)
