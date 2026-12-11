@@ -151,3 +151,43 @@ class ZenModeTest(_Cases, zen_t.ZenBase):
         g = next(x for x in d["view"]["groups"] if x["label"] == "厚")
         lo, hi = g["tol"].split("〜")
         return round(float(hi) - float(lo), 3), texts
+
+
+class OfflineHikiTest(flow.FlowBase):
+    """2026-12-11 ご指示: オフラインは 第2に引当があればそれだけ(第1は見ない)。第2に無ければ第1。
+
+    例: 第1 = 引当A オーダー1 / 第2 = 引当C オーダー1 → オフラインは C だけ。オンラインは A に C を足す(今までどおり)。
+    """
+    def setUp(self) -> None:
+        super().setUp()
+        self.lot = flow.LOT
+        self.main, self.next = split(self.db_dir, self.tmp, self.lot)
+        for f, no in ((self.main, "AAAAAA"), (self.next, "CCCCCC")):
+            with sqlite3.connect(f / "SIKAHIKI.sqlite3") as c:
+                c.execute('UPDATE "仕掛" SET "引当番号" = ? WHERE "ﾛｯﾄ番号" = ?', (no, self.lot))
+
+    def hiki(self, mode: str) -> tuple[list[str], list[str]]:
+        paths.set_mode(mode)
+        cache_registry.clear_all()
+        self.op("start")
+        self.op("worker", card=flow.CARD)
+        d = self.op("lot", lot=self.lot.lower())
+        sh = self.store.sheet("Lot情報履歴")
+        got = [str(sh.row(r)[21]) for r in range(2, sh.last_row(3) + 1) if str(sh.row(r)[2]) == self.lot]
+        return got, self.texts(d)
+
+    def test_offline_second_only(self) -> None:
+        got, texts = self.hiki(OFF)
+        self.assertEqual(got, ["CCCCCC"], texts)
+        self.assertFalse([t for t in texts if "足しました" in t], texts)
+
+    def test_offline_falls_back_to_first_when_second_has_none(self) -> None:
+        for n in ("SIKAHIKI", "SIKALOT"):
+            with sqlite3.connect(self.next / f"{n}.sqlite3") as c:
+                c.execute('DELETE FROM "仕掛" WHERE "ﾛｯﾄ番号" = ?', (self.lot,))
+        got, texts = self.hiki(OFF)
+        self.assertEqual(got, ["AAAAAA"], texts)
+
+    def test_online_still_adds_from_second(self) -> None:
+        got, texts = self.hiki(ON)
+        self.assertEqual(got, ["AAAAAA", "CCCCCC"], texts)

@@ -195,7 +195,9 @@ def read_rows(target: str, flt: str = "", dbflag: str = "", *, merge: bool = Tru
         if rows is not None:
             r.rows, r.cols, r.file_path, r.from_other = rows, cols, other, True
         return r
-    if merge and target == HIKI:
+    # 2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は、第2に引当があればそれだけを使い、第1は見ない。
+    # 第2に無い時だけ第1(上の r.rows is None の道)。足すのはオンラインだけ。
+    if merge and target == HIKI and paths.lot_mode() == paths.ONLINE:
         _merge_hiki(r, flt, other)
     return r
 

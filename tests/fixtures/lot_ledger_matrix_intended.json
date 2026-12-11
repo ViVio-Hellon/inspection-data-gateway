@@ -21,12 +21,15 @@
   ],
   "why": "SikaAtuCreate は第1(MainPath)→第2(NextPath)の固定で、ファイルを確かめず(第1が無いと DbMissing)、オフラインでも第1を見なかった。決まり 1・2 にそろえた"
  },
- "hiki_extra_first|lot_source|grid.atu_hiki_records": {
+ "hiki_extra_first|lot_source|arrbox.SIKAHIKINOW": {
   "value": {
-   "found": true,
+   "fields": "8c737e988f",
+   "fields_file": "<2>/SIKAHIKI.sqlite3",
+   "file": "<2>/SIKAHIKI.sqlite3",
+   "msgs": [],
    "rows": {
-    "digest": "78281bf3d0",
-    "n": 4,
+    "digest": "9d9ce87ed9",
+    "n": 3,
     "pick": [
      [
       "61026068",
@@ -42,44 +45,18 @@
       "61026070",
       "999",
       "06019756"
-     ],
-     [
-      "69999999",
-      "4",
-      "06017610"
      ]
     ]
    }
   },
-  "why": "grid の既定の引当の読みは、ロットの切替・足りない引当・オフラインの第1が無かった。wiring と同じ lot_ledger"
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
  },
- "hiki_extra_first|lot_source|quality.hiki_arr_create": {
-  "value": [
-   [
-    "ｶ)ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ ｶﾝｻｲｺｳｼﾞﾖｳ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ) ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ) ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ)ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ ｶﾝｻｲｺｳｼﾞﾖｳ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ]
-  ],
-  "why": "品質基準の引当(HikiArrCreate)は第1→第2の固定で、足りない引当を足さず、オフラインで第1を見なかった。検査画面の引当(Arrbox)と同じ lot_ledger にそろえた"
- },
- "hiki_extra_first|offline|grid.atu_hiki_records": {
+ "hiki_extra_first|lot_source|atu_hiki_records": {
   "value": {
    "found": true,
    "rows": {
-    "digest": "78281bf3d0",
-    "n": 4,
+    "digest": "9d9ce87ed9",
+    "n": 3,
     "pick": [
      [
       "61026068",
@@ -95,37 +72,142 @@
       "61026070",
       "999",
       "06019756"
-     ],
-     [
-      "69999999",
-      "4",
-      "06017610"
      ]
     ]
    }
   },
-  "why": "grid の既定の引当の読みは、ロットの切替・足りない引当・オフラインの第1が無かった。wiring と同じ lot_ledger"
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
  },
- "hiki_extra_first|offline|quality.hiki_arr_create": {
-  "value": [
-   [
-    "ｶ)ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ ｶﾝｻｲｺｳｼﾞﾖｳ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ) ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ) ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
-   ],
-   [
-    "ｶ)ｼﾝｸｽｺ-ﾎﾟﾚ-ｼﾖﾝ ｶﾝｻｲｺｳｼﾞﾖｳ",
-    "ﾆﾂﾃﾂﾌﾞﾂｻﾝ(ｶ)ｷﾉｳﾏﾃﾘｱﾙﾌﾞ"
+ "hiki_extra_first|lot_source|history_save": {
+  "value": {
+   "completed": true,
+   "digest": "f43c5166e9",
+   "file": "<2>/SIKAHIKI.sqlite3",
+   "msgs": [],
+   "rows": [
+    [
+     "61026068",
+     "999",
+     "ﾀﾞｲ2",
+     "06017503"
+    ],
+    [
+     "61026069",
+     "999",
+     "ﾀﾞｲ2",
+     "06017610"
+    ],
+    [
+     "61026070",
+     "999",
+     "ﾀﾞｲ2",
+     "06019756"
+    ]
    ]
-  ],
-  "why": "品質基準の引当(HikiArrCreate)は第1→第2の固定で、足りない引当を足さず、オフラインで第1を見なかった。検査画面の引当(Arrbox)と同じ lot_ledger にそろえた"
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
+ },
+ "hiki_extra_first|lot_source|lot_watch.signature": {
+  "value": {
+   "オーダー": "65b9e48e59efc747ad57d65e238df45d9dc691d5",
+   "仕掛": "6ab53a10637446a6e65ededadeab494b9d79ee52",
+   "引当": "b0620f4c4ad2eb7d6d0cefbd54757c2e1cf0fcdd"
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
+ },
+ "hiki_extra_first|offline|arrbox.SIKAHIKINOW": {
+  "value": {
+   "fields": "8c737e988f",
+   "fields_file": "<2>/SIKAHIKI.sqlite3",
+   "file": "<2>/SIKAHIKI.sqlite3",
+   "msgs": [],
+   "rows": {
+    "digest": "9d9ce87ed9",
+    "n": 3,
+    "pick": [
+     [
+      "61026068",
+      "999",
+      "06017503"
+     ],
+     [
+      "61026069",
+      "999",
+      "06017610"
+     ],
+     [
+      "61026070",
+      "999",
+      "06019756"
+     ]
+    ]
+   }
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
+ },
+ "hiki_extra_first|offline|atu_hiki_records": {
+  "value": {
+   "found": true,
+   "rows": {
+    "digest": "9d9ce87ed9",
+    "n": 3,
+    "pick": [
+     [
+      "61026068",
+      "999",
+      "06017503"
+     ],
+     [
+      "61026069",
+      "999",
+      "06017610"
+     ],
+     [
+      "61026070",
+      "999",
+      "06019756"
+     ]
+    ]
+   }
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
+ },
+ "hiki_extra_first|offline|history_save": {
+  "value": {
+   "completed": true,
+   "digest": "f43c5166e9",
+   "file": "<2>/SIKAHIKI.sqlite3",
+   "msgs": [],
+   "rows": [
+    [
+     "61026068",
+     "999",
+     "ﾀﾞｲ2",
+     "06017503"
+    ],
+    [
+     "61026069",
+     "999",
+     "ﾀﾞｲ2",
+     "06017610"
+    ],
+    [
+     "61026070",
+     "999",
+     "ﾀﾞｲ2",
+     "06019756"
+    ]
+   ]
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
+ },
+ "hiki_extra_first|offline|lot_watch.signature": {
+  "value": {
+   "オーダー": "65b9e48e59efc747ad57d65e238df45d9dc691d5",
+   "仕掛": "6ab53a10637446a6e65ededadeab494b9d79ee52",
+   "引当": "b0620f4c4ad2eb7d6d0cefbd54757c2e1cf0fcdd"
+  },
+  "why": "2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は第2に引当があればそれだけ。第1にしか無い引当は足さない"
  },
  "hiki_extra_second|dbflag|quality.hiki_arr_create": {
   "value": [
