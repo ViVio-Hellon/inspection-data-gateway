@@ -46,6 +46,7 @@ from typing import Any, Callable, Optional, Union
 
 from .. import safe_io, trace
 from ..logging_utils import get_logger
+from . import lot_ledger
 from . import datasource, legacy_log, lot as lotmod, packing, paths, report_html, terminal, vbx, wiring, workers
 from . import sound as snd
 from .flow import ERROR, INFO, WARN, Message, Question, Stop, unexpected_stop
@@ -716,14 +717,28 @@ class CaskSession(SubInspectionCommon):
         if self.book is None or not self.book.cask.visible:
             raise Stop("キャスク検査の画面を開いてください(検査員の登録が要ります)", level=WARN, source="UF1.KYB_Click")
 
-    def set_lot(self, lot: str) -> Result:
-        return self._run(self._set_lot, lot)
+    def set_lot(self, lot: str, answers: Optional[dict[str, bool]] = None) -> Result:
+        return self._run(self._set_lot, lot, answers or {})
 
-    def _set_lot(self, lot: str) -> sh.Effects:
+    def _set_lot(self, lot: str, answers: Optional[dict[str, bool]] = None) -> Union[sh.Effects, Question]:
         self._need_open()
         book = self.book
-        book.cask.lot_box = _alnum_upper(lot)
-        return cask.lot_box_change(book)
+        text = _alnum_upper(lot)
+        side: list[Message] = []
+        if len(text) == 7:                    # 2026-12-13 ご指示(案2・案3): 通常検査と同じ
+            sc = lot_ledger.side_check(text, getattr(self.uf1_state(), "dbflag", "") or "")
+            if sc.ask:
+                a = (answers or {}).get("lot_other_side")
+                if a is None:
+                    return Question("lot_other_side", sc.ask, title="確認", source="2026-12-13")
+                if not a:
+                    book.fx.messages.append(Message("ロット登録をやめました", WARN, source="2026-12-13"))
+                    return book.fx
+            side = lot_ledger.side_messages(sc)
+        book.cask.lot_box = text
+        out = cask.lot_box_change(book)
+        book.fx.messages.extend(side)
+        return out
 
     def set_field(self, name: str, value: str) -> Result:
         return self._run(self._set_field, name, value)

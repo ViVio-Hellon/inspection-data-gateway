@@ -44,6 +44,7 @@ from typing import Any, Callable, Optional
 
 from .. import trace
 from ..logging_utils import get_logger
+from . import lot_ledger
 from . import (calibration, checks, datasource, grid, input_router, judge, layout, legacy_log, lines, lot as lotmod, minmax, packing,
                paths, quality, records, report_html, report_model, terminal, view, vbx, workers, wiring)
 from . import lot_watch, nippou_export, shadow, size_thresholds, worker_archive
@@ -476,6 +477,16 @@ class Session:
                                 title="確認", source="UF1:4505")
             if not a3:
                 return None                          # いいえ: 何も変えない
+        # 2026-12-13 ご指示(案2・案3): まず読む側で読めるかを確かめる。ロットが無ければ黙って移らず聞く
+        sc = lot_ledger.side_check(text, st.dbflag)
+        if sc.ask:
+            a4 = answers.get("lot_other_side")
+            if a4 is None:
+                return Question("lot_other_side", sc.ask, title="確認", source="2026-12-13")
+            if not a4:
+                env.messages.append(Message("ロット登録をやめました。いまのロットはそのままです", WARN, source="2026-12-13"))
+                return None
+        env.messages.extend(lot_ledger.side_messages(sc))
         # line:(入力欄を空にする)
         st.lot = ""
         st.yama = ""

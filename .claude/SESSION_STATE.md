@@ -74,8 +74,9 @@
 - ユーザーの次の指摘を待つ。来たら直す → 関係する試験 → 全件試験(背景)→ 版を上げる → PR・squash → 同期 → 日本語で報告。
 
 <!-- AUTO:GIT BEGIN(圧縮の直前に hook が書き直す。手で直さない) -->
-### Git の状況(自動 2026-12-06 14:18:30 / 圧縮 auto)
+### Git の状況(自動 2026-12-11 03:26:27 / 圧縮 auto)
 - ブランチ: `claude/hopeful-newton-lc006l`
-- 最後のコミット: 54eb50b sync main
-- まだコミットしていない変更: なし
+- 最後のコミット: 49a9cf4 sync main
+- まだコミットしていない変更: 1 件
+  - `?? tests/test_please_wait_cask_zen.py`
 <!-- AUTO:GIT END -->

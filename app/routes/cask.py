@@ -20,7 +20,7 @@ bp = Blueprint("cask", __name__)
 #: 画面の操作 → (セッションのメソッド, 受け取る引数)
 OPS: dict[str, tuple[str, tuple[str, ...]]] = {
     "open": ("open", ()),
-    "lot": ("set_lot", ("lot",)),
+    "lot": ("set_lot", ("lot", "answers")),
     "field": ("set_field", ("name", "value")),
     "zero": ("zero", ("text",)),
     "receive": ("receive", ("text",)),

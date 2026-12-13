@@ -28,10 +28,17 @@ _lock = threading.Lock()
 _copies: dict[str, tuple[tuple[int, int, int], Path]] = {}
 _checked: dict[str, float] = {}      # 最後に共有フォルダの元を確かめた時刻
 RECHECK_SEC = 5.0
+# 2026-12-13 ご指示(案1): 写せない・無いとき、すぐ次のパスへ移らず、少し待って読み直す
+import os as _os                                             # noqa: E402
+RETRIES = 3                                                  # 読み直す回数(最初の 1 回とは別)
+RETRY_SEC = float(_os.environ.get("UFKENSA_LOT_RETRY_SEC", "1.0"))   # 読み直すまでの間(秒)
+FAIL_HOLD_SEC = 5.0                  # 読み直しても写せなかったら、この秒数の間はすぐ「読めない」(待ちを重ねない)
+_failed: dict[str, float] = {}       # 読み直しても写せなかった時刻
 
 from . import cache_registry as _cr                       # noqa: E402 - F3(2026-11-10)
 _cr.register_dict("lot_copy._copies", _copies, _lock)
 _cr.register_dict("lot_copy._checked", _checked, _lock)
+_cr.register_dict("lot_copy._failed", _failed, _lock)
 
 
 def copy_dir() -> Path:
@@ -123,7 +130,38 @@ def _fallback(key: str, base: Path, why: str) -> Optional[Path]:
 
 
 def local_copy(path_text: str) -> Optional[Path]:
-    """仕掛 DB(Windows のパス文字列)を手元へ写した実体。写せなければ前に写した姿、それも無ければ None。"""
+    """仕掛 DB(Windows のパス文字列)を手元へ写した実体。写せなければ前に写した姿、それも無ければ None。
+
+    2026-12-13(案1): 写せず前の写しも無い(= 呼び手が次のパスへ移る)ときは、RETRY_SEC 秒おきに RETRIES 回
+    読み直してから None を返す(一瞬つながらない・置き換えの途中で、別のパスへ移らないため)。
+    読み直しても駄目だったら、FAIL_HOLD_SEC 秒の間はすぐ None(1 回の操作で何度も待たない)。
+    """
+    from . import paths
+    key = str(paths.to_local(path_text))
+    with _lock:
+        if time.monotonic() - _failed.get(key, -1e9) < FAIL_HOLD_SEC:
+            return None
+    got = _local_copy_once(path_text)
+    tries = 0
+    while got is None and tries < RETRIES:
+        tries += 1
+        log.warning("仕掛 DB を読めないので %.1f 秒待って読み直します(%d/%d 回目): %s(%s)",
+                    RETRY_SEC, tries, RETRIES, key, last_error(path_text))
+        if RETRY_SEC > 0:
+            time.sleep(RETRY_SEC)
+        got = _local_copy_once(path_text)
+    with _lock:
+        if got is None:
+            _failed[key] = time.monotonic()
+            if tries:
+                _last_error[key] = f"{_last_error.get(key, '読めません')}({tries} 回読み直しても同じ)"
+        else:
+            _failed.pop(key, None)
+    return got
+
+
+def _local_copy_once(path_text: str) -> Optional[Path]:
+    """1 回だけ写してみる(local_copy の中身)。"""
     from .. import trace
     from . import paths
     src = paths.to_local(path_text)
@@ -217,4 +255,5 @@ def forget() -> None:
     with _lock:
         _copies.clear()
         _checked.clear()
+        _failed.clear()
         _last_error.clear()

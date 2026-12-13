@@ -14,6 +14,7 @@ from typing import Any, Callable, Optional
 
 from .. import safe_io, trace
 from . import lot as lotmod
+from . import paths
 from . import datasource, legacy_log, packing, report_html, quality, terminal, vbx, wiring, workers
 from .flow import WARN, Message, Stop
 from .modes import sheet as sh
@@ -131,6 +132,9 @@ class SubInspectionCommon:
                 return msgs
             info["rows"] = self._apply_history(res)
         msgs.extend(res.messages)
+        upd = paths.updating_text()          # 2026-12-06: PLEASE WAIT.txt で第2へ切り替えたことを知らせる(通常検査と同じ)
+        if upd:
+            msgs.append(Message(upd, WARN, source="2026-12-06"))
         self._after_history(res)
         return msgs
 

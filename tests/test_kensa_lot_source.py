@@ -20,7 +20,7 @@ from ufkensa.kensa.store import HOZON
 KEN_FIRST = "前工程実績17枚"           # 基準データの BOX実績_枚本数(第1)
 KEN_SECOND = "前工程実績999枚"         # 第2だけ書き換える
 OTHER = "RX021T0"                     # 別のロット
-REG = {"lot_register": True, "lot_split": False, "lot_recent": True}
+REG = {"lot_register": True, "lot_split": False, "lot_recent": True, "lot_other_side": True}   # 2026-12-13 案3 は はい
 
 
 class _TwoSlots(SessionBase):
