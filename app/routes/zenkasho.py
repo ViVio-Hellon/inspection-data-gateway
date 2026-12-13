@@ -24,7 +24,7 @@ OPS: dict[str, tuple[str, tuple[str, ...]]] = {
     "select": ("select", ("r", "c")),
     "receive": ("receive", ("text",)),
     "erase": ("erase", ()),
-    "form": ("set_form", ("name", "value")),
+    "form": ("set_form", ("name", "value", "answers")),
     "height": ("save_height", ()),
     "weight": ("weight", ()),
     "transfer": ("transfer", ()),

@@ -182,6 +182,7 @@ class OfflineHikiTest(flow.FlowBase):
         self.assertFalse([t for t in texts if "足しました" in t], texts)
 
     def test_offline_falls_back_to_first_when_second_has_none(self) -> None:
+        # 確認(2026-12-13 案3)には はい(op の既定)
         for n in ("SIKAHIKI", "SIKALOT"):
             with sqlite3.connect(self.next / f"{n}.sqlite3") as c:
                 c.execute('DELETE FROM "仕掛" WHERE "ﾛｯﾄ番号" = ?', (self.lot,))
@@ -191,3 +192,127 @@ class OfflineHikiTest(flow.FlowBase):
     def test_online_still_adds_from_second(self) -> None:
         got, texts = self.hiki(ON)
         self.assertEqual(got, ["AAAAAA", "CCCCCC"], texts)
+
+
+def drop_lot(folder: Path, lot: str) -> None:
+    for n in ("SIKAHIKI", "SIKALOT"):
+        with sqlite3.connect(folder / f"{n}.sqlite3") as c:
+            c.execute('DELETE FROM "仕掛" WHERE "ﾛｯﾄ番号" = ?', (lot,))
+    cache_registry.clear_all()
+
+
+class NormalSideTest(flow.FlowBase):
+    """2026-12-13 ご指示 案1〜3(通常検査)。"""
+    def setUp(self) -> None:
+        super().setUp()
+        self.lot = flow.LOT
+        self.main, self.next = split(self.db_dir, self.tmp, self.lot)
+
+    def register(self, mode: str) -> dict:
+        paths.set_mode(mode)
+        cache_registry.clear_all()
+        self.op("start")
+        self.op("worker", card=flow.CARD)
+        return self.op("lot", lot=self.lot.lower())
+
+    def test_missing_in_own_side_asks_and_yes_reads_other(self) -> None:
+        drop_lot(self.next, self.lot)
+        d = self.register(OFF)                                         # はい(既定)
+        texts = self.texts(d)
+        self.assertEqual(d["view"]["header"]["lot"], self.lot, texts)
+        self.assertEqual(d["view"]["tolerance"]["apk"], "24.900", texts)          # 第1で読んだ
+        self.assertTrue(any("このロットが無いので、第1パスで読みました" in t for t in texts), texts)
+
+    def test_missing_in_own_side_no_cancels(self) -> None:
+        drop_lot(self.next, self.lot)
+        self.answers["lot_other_side"] = False
+        d = self.register(OFF)
+        texts = self.texts(d)
+        self.assertNotEqual(d["view"]["header"]["lot"], self.lot, texts)
+        self.assertTrue(any("ロット登録をやめました" in t for t in texts), texts)
+
+    def test_question_text(self) -> None:
+        drop_lot(self.next, self.lot)
+        paths.set_mode(OFF)
+        cache_registry.clear_all()
+        self.op("start")
+        self.op("worker", card=flow.CARD)
+        qs = []
+        r = self.c.post("/api/kensa/lot", json={"lot": self.lot, "answers": {"lot_register": True, "lot_split": False}},
+                        headers=self.h).get_json()
+        while r.get("question"):
+            qs.append(r["question"])
+            if r["question"]["key"] == "lot_other_side":
+                break
+            ans = {q["key"]: True for q in qs}
+            r = self.c.post("/api/kensa/lot", json={"lot": self.lot, "answers": ans}, headers=self.h).get_json()
+        q = next(x for x in qs if x["key"] == "lot_other_side")
+        self.assertIn("第2パスのロット台帳(SIKALOT)・引当台帳(SIKAHIKI)にロット", q["text"])
+        self.assertIn("第1パスで読みますか", q["text"])
+
+    def test_unreadable_file_retries_then_moves_with_notice(self) -> None:
+        from ufkensa.kensa import lot_copy
+        (self.next / "SIKALOT.sqlite3").unlink()
+        calls = []
+        orig = lot_copy._local_copy_once
+        mock = __import__("unittest").mock
+        with mock.patch.object(lot_copy, "_local_copy_once", side_effect=lambda p: calls.append(p) or orig(p)), \
+                mock.patch.object(lot_copy, "FAIL_HOLD_SEC", 5.0):
+            d = self.register(OFF)
+        texts = self.texts(d)
+        self.assertEqual(d["view"]["header"]["lot"], self.lot, texts)
+        self.assertTrue(any("第2パスのロット台帳(SIKALOT)が読めないので、第1パスで読みました" in t
+                            and "3 回読み直しても同じ" in t for t in texts), texts)
+        gone = [p for p in calls if "next" in p and "SIKALOT" in p]
+        self.assertEqual(len(gone), 1 + lot_copy.RETRIES, gone)                    # 読み直しは 1 回の操作で 3 回だけ
+
+    def test_no_question_when_own_side_has_lot(self) -> None:
+        d = self.register(OFF)
+        self.assertFalse([t for t in self.texts(d) if "読みました" in t or "やめました" in t], self.texts(d))
+
+
+class CaskSideTest(cask_t.CaskScreenTest):
+    LOT = "RX021T0"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.main, self.next = split(self.db_dir, self.tmp, self.LOT)
+        paths.set_mode(OFF)
+        drop_lot(self.next, self.LOT)
+
+    def test_asks_then_yes_and_no(self) -> None:
+        self.post("open")
+        d = self.post("lot", lot=self.LOT.lower())
+        self.assertEqual(d["question"]["key"], "lot_other_side")
+        d = self.post("lot", lot=self.LOT.lower(), answers={"lot_other_side": False})
+        self.assertTrue(any("やめました" in t for t in self.texts(d)), self.texts(d))
+        self.assertNotEqual(d["view"]["form"]["lot_box"], self.LOT)
+        d = self.post("lot", lot=self.LOT.lower(), answers={"lot_other_side": True})
+        self.assertEqual(d["view"]["form"]["lot_box"], self.LOT, self.texts(d))
+        self.assertTrue(any("第1パスで読みました" in t for t in self.texts(d)), self.texts(d))
+
+
+for _n in [n for n in dir(cask_t.CaskScreenTest) if n.startswith("test_")]:
+    setattr(CaskSideTest, _n, None)
+
+
+class ZenSideTest(zen_t.ZenBase):
+    LOT = "RX021T0"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.main, self.next = split(self.tmp / "db", self.tmp, self.LOT)
+        paths.set_mode(OFF)
+        drop_lot(self.next, self.LOT)
+
+    def test_asks_then_yes_and_no(self) -> None:
+        self.s.start()
+        self.s.start("一般")
+        d = self.s.set_form("LotBox", self.LOT.lower()).to_dict()
+        self.assertEqual(d["question"]["key"], "lot_other_side")
+        d = self.s.set_form("LotBox", self.LOT.lower(), {"lot_other_side": False}).to_dict()
+        self.assertTrue(any("やめました" in m["text"] for m in d["messages"]), d["messages"])
+        self.assertNotEqual(d["view"]["form"]["lot"], self.LOT)
+        d = self.s.set_form("LotBox", self.LOT.lower(), {"lot_other_side": True}).to_dict()
+        self.assertEqual(d["view"]["form"]["lot"], self.LOT)
+        self.assertTrue(any("第1パスで読みました" in m["text"] for m in d["messages"]), d["messages"])

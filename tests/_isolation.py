@@ -98,6 +98,7 @@ def ensure_isolated() -> list[str]:
     from ufkensa.kensa import match_rules as _mr
     _mr.SHADOW_STRICT = True
     _lot_copy.RECHECK_SEC = 0.0
+    _lot_copy.FAIL_HOLD_SEC = 0.0          # 2026-12-13 案1 の「読み直しても駄目」の覚え(試験は覚えない)
     from ufkensa.kensa import quirks
     if _under(quirks.QUIRKS_FILE, repo):
         quirks.QUIRKS_FILE = _escape("quirks") / "quirks.json"

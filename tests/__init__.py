@@ -41,6 +41,9 @@ def _remove_tree(path: str) -> None:
 
 # --- 1. ログの出力先を一時フォルダへ ---------------------------------
 # 利用者が明示的に指定していれば尊重する(落ちたときの調査用)
+# 仕掛 DB の読み直し(2026-12-13 案1)は試験では待たない(回数は確かめる)
+os.environ.setdefault("UFKENSA_LOT_RETRY_SEC", "0")
+
 if not os.environ.get("UFKENSA_LOG_DIR"):
     _log_dir = tempfile.mkdtemp(prefix="ufkensa_test_logs_")
     os.environ["UFKENSA_LOG_DIR"] = _log_dir

@@ -100,7 +100,7 @@ class SessionBase(unittest.TestCase):
         self.assertEqual(r.question.key, "worker_register")             # WorkButton(UF1:4755)
         self.assertEqual(r.question.text, "検査員登録しますか")
         self.ok(self.s.register_worker(CARD, {"worker_register": True}))
-        self.ok(self.s.register_lot(LOT, {"lot_register": True}))
+        self.ok(self.s.register_lot(LOT, {"lot_register": True, "lot_other_side": True}))   # 2026-12-13 案3 は はい
         self.ok(self.s.select_work("厚板"))
 
     def fill(self, kind: str, value: str = "15.012") -> list[str]:

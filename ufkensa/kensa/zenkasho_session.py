@@ -62,6 +62,7 @@ from typing import Any, Callable, Optional
 
 from .. import safe_io, trace
 from .model import ken_h_name
+from . import lot_ledger
 from . import checks, datasource, judge, legacy_log, packing, paths, quality, report_html, report_model, \
     terminal, vbx, workers
 from . import lot as lotmod
@@ -1073,16 +1074,27 @@ class ZenkashoSession(SubInspectionCommon):
                        source="UFMit:2185")
         b.activate(*cell)
 
-    def set_form(self, name: str, value: Any) -> Result:
-        return self._run(self._set_form, name, value)
+    def set_form(self, name: str, value: Any, answers: Optional[dict[str, bool]] = None) -> Result:
+        return self._run(self._set_form, name, value, answers or {})
 
-    def _set_form(self, name: str, value: Any) -> None:
+    def _set_form(self, name: str, value: Any, answers: Optional[dict[str, bool]] = None) -> Optional[Question]:
         b = self.book
         f = b.mit
         v = "" if value is None else str(value)
         upper = "".join(ch.upper() if "a" <= ch <= "z" else ch for ch in v
                         if "0" <= ch <= "9" or "A" <= ch <= "Z" or "a" <= ch <= "z")   # KeyPress の入力制限
         if name == "LotBox":
+            if len(upper) == 7:                # 2026-12-13 ご指示(案2・案3): 通常検査と同じ
+                st = self._kstate()
+                sc = lot_ledger.side_check(upper, getattr(st, "dbflag", "") or "")
+                if sc.ask:
+                    a = (answers or {}).get("lot_other_side")
+                    if a is None:
+                        return Question("lot_other_side", sc.ask, title="確認", source="2026-12-13")
+                    if not a:
+                        self._msgs.append(Message("ロット登録をやめました", WARN, source="2026-12-13"))
+                        return None
+                self._msgs.extend(lot_ledger.side_messages(sc))
             f.lot_box = upper
             self._call(zk.lot_box_change, b, **self._lot_kw())
         elif name == "KenNo":

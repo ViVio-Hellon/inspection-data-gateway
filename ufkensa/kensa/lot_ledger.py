@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional, Sequence
 
 from . import ado_filter, datasource, paths, vbx
-from .flow import INFO, Message
+from .flow import INFO, WARN, Message
 
 TABLE = "仕掛"
 LOT, HIKI, ODR = paths.LOT_DBS              # "SIKALOTNOW", "SIKAHIKINOW", "SIKAODRNOW"
@@ -292,3 +292,63 @@ def _here_there() -> tuple[str, str]:
 def hiki_added_message(nos: Sequence[str], source: str) -> Message:
     here, there = _here_there()
     return Message(f"{here}に無い引当を{there}から足しました: 引当NO " + ", ".join(nos), INFO, source=source)
+
+
+# ------------------------------------------------------------------
+# 2026-12-13 ご指示(案2・案3): 次のパスへ移るときは必ず知らせる / 自分のパスにロットが無いときは黙って移らず聞く
+# ------------------------------------------------------------------
+_SIDE_NAMES = ((LOT, "ロット台帳(SIKALOT)"), (HIKI, "引当台帳(SIKAHIKI)"))
+
+
+@dataclass
+class SideCheck:
+    moved: list[str] = field(default_factory=list)    # 読めないので次のパスで読む(案2。知らせ)
+    missing: list[str] = field(default_factory=list)  # 読めたがロットが無く、次のパスにはある台帳(案3)
+    ask: str = ""                                      # 案3 の確認の文("" = 聞かない)
+
+
+def side_check(lot: str, dbflag: str = "") -> SideCheck:
+    """ロット登録の前に、まず読む側で読めるかを確かめる(読み直しは lot_copy.local_copy が 3 回する)。"""
+    out = SideCheck()
+    s = sides(dbflag)
+    if s.explicit or not s.other or not lot:
+        return out
+    here, there = _here_there()
+    flt = "[ﾛｯﾄ番号]='" + ado_filter.quote(str(lot)) + "'"
+    for target, name in _SIDE_NAMES:
+        f, f2 = db_path(s.primary, target), db_path(s.other, target)
+        if not readable(f):
+            if readable(f2):
+                from . import lot_copy
+                why = lot_copy.last_error(f)
+                out.moved.append(f"{here}の{name}が読めないので、{there}で読みました"
+                                 + (f"(理由: {why})" if why else "") + f"。{f}")
+            continue
+        try:
+            rows = datasource.get_records(f, TABLE, flt)
+        except _READ_ERRORS:
+            rows = None
+        if rows:
+            continue
+        if not readable(f2):
+            continue
+        try:
+            rows2 = datasource.get_records(f2, TABLE, flt)
+        except _READ_ERRORS:
+            rows2 = None
+        if rows2:
+            out.missing.append(name)
+    if out.missing:
+        out.ask = (f"{here}の{'・'.join(out.missing)}にロット {lot} がありません。" + "\r\n"
+                   + f"{there}にはあります。{there}で読みますか？" + "\r\n"
+                   + "(いいえ: ロット登録をやめます)")
+    return out
+
+
+def side_messages(sc: SideCheck) -> list[Message]:
+    msgs = [Message(t, WARN, source="2026-12-13") for t in sc.moved]
+    if sc.missing:
+        here, there = _here_there()
+        msgs.append(Message(f"{here}の{'・'.join(sc.missing)}にこのロットが無いので、{there}で読みました",
+                            WARN, source="2026-12-13"))
+    return msgs
