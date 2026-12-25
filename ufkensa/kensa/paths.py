@@ -54,6 +54,10 @@ SLOT_LABELS = {FIRST: "第1パス", SECOND: "第2パス"}
 KEY_ITEMS, KEY_LOT, KEY_SECOND_NAMES = "items", "lot", "second_names"
 KEY_FIRST_NAMES = "first_names"      # 第1パスで探すファイル名 {DB名: 名前}
 
+#: 第3パス(公差だけの台帳。2026-12-25)。空 = 使わない。読み方は lot_third
+THIRD, THIRD_LABEL, THIRD_DEFAULT_NAME = "third", "第3パス", "SIKA公差.sqlite3"
+KEY_THIRD = "third"                  # {"path": フォルダ, "name": ファイル名}
+
 LOT = "lot"                          # 仕掛台帳(VBA の MainPath = 第1 / NextPath = 第2)
 ALIASES = ("main", "next")           # 前の項目名。main = いまのモードで読む側、next = 第2
 
@@ -430,7 +434,11 @@ def _norm(raw: dict, m: str) -> dict[str, Any]:
     lot.update({k: str(v) for k, v in _d(raw.get(KEY_LOT)).items() if k in (FIRST, SECOND)})
     names = {k: str(v) for k, v in _d(raw.get(KEY_SECOND_NAMES)).items() if k in LOT_DBS}
     fnames = {k: str(v) for k, v in _d(raw.get(KEY_FIRST_NAMES)).items() if k in LOT_DBS}
-    return {KEY_ITEMS: items, KEY_LOT: lot, KEY_SECOND_NAMES: names, KEY_FIRST_NAMES: fnames}
+    out = {KEY_ITEMS: items, KEY_LOT: lot, KEY_SECOND_NAMES: names, KEY_FIRST_NAMES: fnames}
+    third = {k: str(v) for k, v in _d(raw.get(KEY_THIRD)).items() if k in ("path", "name") and str(v or "").strip()}
+    if third:
+        out[KEY_THIRD] = third
+    return out
 
 
 def _saved() -> dict[str, Any]:
@@ -582,6 +590,7 @@ def snapshot(key: str) -> dict[str, str]:
         out = {SLOT_LABELS[FIRST]: slot_value(LOT, FIRST), SLOT_LABELS[SECOND]: slot_value(LOT, SECOND)}
         out.update({f"第1の名前 {db}": first_name(db) for db in LOT_DBS})
         out.update({f"第2の名前 {db}": second_name(db) for db in LOT_DBS})
+        out.update({THIRD_LABEL: third_path(), "第3の名前": third_name()})
         return out
     return {BY_KEY[k].label: slot_value(k)}
 
@@ -591,7 +600,8 @@ def item_changed(key: str) -> bool:
     k = _key(key)
     d = _saved()
     if k == LOT:
-        return bool(d[KEY_LOT]) or bool(d[KEY_SECOND_NAMES]) or bool(d[KEY_FIRST_NAMES])
+        return bool(d[KEY_LOT]) or bool(d[KEY_SECOND_NAMES]) or bool(d[KEY_FIRST_NAMES]) \
+            or bool(d.get(KEY_THIRD))
     return k in d[KEY_ITEMS]
 
 
@@ -604,6 +614,7 @@ def reset_item(key: str) -> None:
     if k == LOT:
         d[KEY_LOT].clear()
         d[KEY_SECOND_NAMES].clear(); d[KEY_FIRST_NAMES].clear()
+        d.pop(KEY_THIRD, None)
     else:
         d[KEY_ITEMS].pop(k, None)
     user_settings.save_or_raise(KEY_PATHS, d)   # 2026-11-08: 読めなければ保存しない(画面に出す)
@@ -692,6 +703,81 @@ def set_second_name(db: str, name: str) -> None:
     user_settings.save_or_raise(KEY_PATHS, d)   # 2026-11-08: 読めなければ保存しない(画面に出す)
 
 
+# ------------------------------------------------------------------
+# 第3パス(2026-12-25)
+# ------------------------------------------------------------------
+def third_path() -> str:
+    """第3パスのフォルダ("" = 使わない)。"""
+    return str(_saved().get(KEY_THIRD, {}).get("path", ""))
+
+
+def third_name_setting() -> str:
+    return str(_saved().get(KEY_THIRD, {}).get("name", ""))
+
+
+def _third_name_of(value: str) -> str:
+    v = str(value or "").strip().strip('"')
+    return THIRD_DEFAULT_NAME if not v else (v if "." in v else v + ".sqlite3")
+
+
+def third_name() -> str:
+    return _third_name_of(third_name_setting())
+
+
+def third_file() -> str:
+    """第3パスの台帳("" = 使わない)。"""
+    p = third_path()
+    return join(p, third_name()) if p else ""
+
+
+def set_third(*, path: Optional[str] = None, name: Optional[str] = None) -> None:
+    """第3パスのフォルダ・ファイル名を決める(渡したものだけ。空で消す)。"""
+    d = _saved()
+    t = dict(d.get(KEY_THIRD, {}))
+    if path is not None:
+        t["path"] = str(path).strip().strip('"')
+    if name is not None:
+        n = str(name).strip().strip('"')
+        if any(c in n for c in "\\/:"):
+            raise ValueError("第3の名前にはファイル名だけを入れてください(フォルダは入れません)")
+        t["name"] = n
+    t = {k: v for k, v in t.items() if v}
+    d.pop(KEY_THIRD, None)
+    if t:
+        d[KEY_THIRD] = t
+    user_settings.save_or_raise(KEY_PATHS, d)
+
+
+def check_third(path: Optional[str] = None, name: Optional[str] = None) -> dict[str, Any]:
+    """確認ボタン: 第3パス。読めるか・足りない列・件数・作成時刻。空なら「使いません」。"""
+    folder = third_path() if path is None else str(path).strip().strip('"')
+    fname = third_name() if name is None else _third_name_of(name)
+    out: dict[str, Any] = {"key": LOT, "slot": THIRD, "label": THIRD_LABEL, "path": folder, "exists": False,
+                           "readable": False, "writable": False, "ok": False, "message": "", "files": []}
+    if not folder:
+        out.update(ok=True, message="空なので使いません")
+        return out
+    f = join(folder, fname)
+    from . import datasource, lot_columns, lot_third
+    if not exists(f, "file"):
+        out["message"] = f"見つかりません({fname})"
+        return out
+    out["exists"] = True
+    try:
+        with datasource.open_ro(f) as conn:
+            cols = lot_columns.canonical([r[1] for r in conn.execute('PRAGMA table_info("仕掛")')])
+            n = conn.execute('SELECT COUNT(*) FROM "仕掛"').fetchone()[0]
+    except Exception as e:                              # noqa: BLE001 - 壊れたファイルでも画面は止めない
+        out["message"] = f"読めません({fname}。{e})"
+        return out
+    lack = [c for c in (lot_third.LOT, lot_third.ORDER, *lot_third.DIMS, *lot_third.ALL_TOLERANCES) if c not in cols]
+    out.update(readable=True, ok=not lack)
+    out["files"].append({"db": THIRD, "name": fname, "exists": True, "copied": True, "lacking": lack})
+    out["message"] = (f"読めます({fname}・{n} 件・{lot_third.created_text(f)})" if not lack
+                      else f"列が足りないので使えません({fname}: {_short(lack)})")
+    return out
+
+
 def lot_file_name(db: str, base: str, m: Optional[str] = None) -> str:
     """仕掛の `FPath & "SIKA….accdb"` のファイル名。第2(控え)のフォルダなら 2つ目の名前。
 
@@ -709,6 +795,8 @@ def copied_names() -> set[str]:
     """手元へ写して読む仕掛 DB のファイル名(1つ目・2つ目の名前・SIKACOMP・SIKATWOYEAR)。"""
     out = {DB_FILES[db][1] for db in COPIED_DBS}
     out |= {second_name(db) for db in LOT_DBS} | {first_name(db) for db in LOT_DBS}
+    if third_path():
+        out.add(third_name())
     return {n.lower() for n in out}
 
 
@@ -1023,6 +1111,9 @@ def overview(m: Optional[str] = None) -> list[dict[str, Any]]:
                 "first": slot_value(LOT, FIRST), "second": slot_value(LOT, SECOND),
                 "first_default": slot_default(LOT, FIRST), "second_default": slot_default(LOT, SECOND),
                 "first_changed": changed(LOT, FIRST), "second_changed": changed(LOT, SECOND),
+                "third": third_path(), "third_default": "", "third_name": third_name_setting(),
+                "third_name_default": THIRD_DEFAULT_NAME,
+                "third_changed": bool(third_path() or third_name_setting()),
                 "in_use": {mm: in_use_text(LOT, mm) for mm in MODE_LABELS},
                 "second_names": [{"db": db, "first": first_name(db), "value": second_name_setting(db),
                                   "effective": second_name(db)} for db in LOT_DBS],

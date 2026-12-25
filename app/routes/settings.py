@@ -222,7 +222,8 @@ def _refuse_path_edit():
 @bp.post("/api/settings/path")
 def save_path():
     """使用パスを変える。body: {key, path, reset}(パス 1 つの項目)、
-    仕掛台帳は {key: "lot", slot: "first"/"second", path, reset} または {key: "lot", db, second_name}。"""
+    仕掛台帳は {key: "lot", slot: "first"/"second", path, reset} または {key: "lot", db, second_name}、
+    第3パスは {key: "lot", slot: "third", path または name}。"""
     body = request.get_json(silent=True) or {}
     key, slot = str(body.get("key", "")), str(body.get("slot", "") or "")
     if key == LOG_KEY:
@@ -251,6 +252,20 @@ def save_path():
             return _err("bad_value", str(e))
         log.info("仕掛台帳の%sにしました", done)
         trace.event("settings.path", f"仕掛台帳の{done}にしました")
+        return jsonify(_state())
+    if key == paths.LOT and slot == paths.THIRD:               # 2026-12-25: 公差だけの台帳(空 = 使わない)
+        before = paths.third_file()
+        try:
+            if "name" in body:
+                paths.set_third(name=str(body.get("name", "")))
+            else:
+                paths.set_third(path="" if body.get("reset") else str(body.get("path", "")))
+        except ValueError as e:
+            return _err("bad_value", str(e))
+        after = paths.third_file() or "(使わない)"
+        log.info("仕掛台帳の第3パスを %s にしました", after)
+        trace.event("settings.path", f"仕掛台帳の第3パスを {after} にしました", data={"before": before, "after": after})
+        reload_data.clear_caches()
         return jsonify(_state())
     if key == paths.LOT and slot not in paths.SLOT_LABELS:
         return _err("bad_value", "仕掛台帳は第1パスか第2パスかを選んでください")
@@ -340,6 +355,9 @@ def check_path():
     elif key in paths.BY_KEY:
         if key == paths.LOT:
             results = [paths.check(key, s, text=typed.get(s), names=names, first_names=fnames) for s in paths.SLOT_LABELS]
+            third = {f: str(body[f]) for f in ("third", "third_name") if body.get(f) is not None}
+            if third.get("third", paths.third_path()).strip():
+                results.append(paths.check_third(third.get("third"), third.get("third_name")))
         else:
             results = [paths.check(key, text=typed.get("path"))]
         if key == "access_master" and results[0]["path"] and typed.get("path", "").strip() in ("", paths.slot_value(key)):

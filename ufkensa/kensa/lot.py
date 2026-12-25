@@ -471,6 +471,8 @@ def _select_lot(file_path: str, cb_text: str) -> tuple[list[str], Optional[tuple
 
     Access の Text の `=` は大文字小文字を区別しない → COLLATE NOCASE。
     `ｵｰﾀﾞｰ板丈 <> '0'` は文字列 '0' との比較(全列 Text)。Null の行は残らない(SQLite も同じ)。
+    2026-12-25: 第2(圧縮版)は数の列(REAL)で、0.0 <> '0' が偽になり、オーダー板丈 0 のロットだけ見つからなかった。
+    第1(文字の '0.0')と同じ結果になるよう、文字にそろえて比べる。
     行の順は取り込み順(rowid)。
     """
     from . import lot_columns
@@ -481,7 +483,7 @@ def _select_lot(file_path: str, cb_text: str) -> tuple[list[str], Optional[tuple
         real = dict(zip(canon, actual))
         lot_col = real.get("ﾛｯﾄ番号", "ﾛｯﾄ番号").replace('"', '""')
         take_col = real.get("ｵｰﾀﾞｰ板丈", "ｵｰﾀﾞｰ板丈").replace('"', '""')
-        sql = (f'SELECT * FROM "仕掛" WHERE "{lot_col}" = ? COLLATE NOCASE AND "{take_col}" <> ? '
+        sql = (f'SELECT * FROM "仕掛" WHERE "{lot_col}" = ? COLLATE NOCASE AND CAST("{take_col}" AS TEXT) <> ? '
                'ORDER BY rowid LIMIT 1')
         cur = conn.execute(sql, (cb_text, "0"))
         cols = lot_columns.canonical([d[0] for d in cur.description])
@@ -510,6 +512,8 @@ class LotRow:
     values: Optional[tuple]
     path: str                                # 元にした台帳("" = 見つからない)
     notes: list[str] = field(default_factory=list)   # 第1パスを元にできなかった理由など(画面の知らせに足す)
+    third: str = ""                          # 第3パスの公差を使ったときの知らせ(2026-12-25)
+    stop: str = ""                           # 公差が第3パスでも取れないときの文(進めない)
 
 
 def first_lot_file() -> str:
@@ -573,13 +577,31 @@ def read_lot_row(cb_text: str, dbflag: str = "") -> LotRow:
                 cols.append(c)
                 values.append(orow[c])
     tol = {}
+    third = stop = ""
     if values is not None:
+        from . import lot_third
+        values, info = lot_third.complete(path, cols, values)     # 2026-12-25: 第1で補えないときだけ第3
+        third, stop = info.notice, info.stop
         row = dict(zip(cols, values))
         tol = {k: row.get(k) for k in ("板厚公差_製造_ﾌﾟﾗｽ", "板厚公差_製造_ﾏｲﾅｽ", "板幅公差_製造_ﾌﾟﾗｽ", "板丈公差_製造_ﾌﾟﾗｽ")}
     # 2026-11-25: 原因を追えるよう、毎回どの台帳を見て、どれを元にしたかをログに残す
     _log().info("ロット %s の仕掛台帳: 元=%s / 見た台帳 [%s] / 公差(製造) %s%s", cb_text, path or "(なし)",
                 " | ".join(trail) or "なし", tol, ("/ " + " / ".join(notes)) if notes else "")
-    return LotRow(cols, tuple(values) if values is not None else None, path, notes)
+    if third or stop:
+        _log().warning("ロット %s: %s", cb_text, (third or stop).replace("\r\n", " "))
+    return LotRow(cols, tuple(values) if values is not None else None, path, notes, third, stop)
+
+
+def third_check(lot: str, dbflag: str = "") -> None:
+    """ロット登録で画面を変える前に、公差が第1・第3のどちらからも取れないなら止める(2026-12-25)。
+
+    第3パスを決めていなければ何もしない。
+    """
+    if not lot or not paths.third_file():
+        return
+    stop = read_lot_row(lot, dbflag).stop
+    if stop:
+        raise flow.Stop(stop, source="2026-12-25")
 
 
 def _log():
@@ -643,6 +665,10 @@ def _acc_reflec_body(screen: LotScreen, out: LotReflect, file_path: str,
     upd = paths.updating_text()          # 2026-12-06: PLEASE WAIT.txt で第2へ切り替えたことを知らせる
     if upd:
         out.messages.append(Message(upd, WARN, source="2026-12-06"))
+    if lr.stop:
+        raise flow.Stop(lr.stop, source="2026-12-25")
+    if lr.third:
+        out.messages.append(Message(lr.third, WARN, source="2026-12-25"))
     if lr.path:
         out.db_path = lr.path
     if values is None:

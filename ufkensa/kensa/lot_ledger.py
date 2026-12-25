@@ -183,6 +183,9 @@ def read_rows(target: str, flt: str = "", dbflag: str = "", *, merge: bool = Tru
     if not p.found:
         return r
     r.rows = datasource.get_records(p.file, TABLE, flt)
+    if target == LOT and flt and r.rows and paths.third_file():     # 2026-12-25: 第2の行で第1が使えないときだけ第3
+        from . import lot_third
+        r.rows = lot_third.complete_rows(p.file, r.columns(), r.rows)
     other = other_file(target, dbflag) if p.on_primary else ""
     if not other:
         return r
@@ -193,6 +196,9 @@ def read_rows(target: str, flt: str = "", dbflag: str = "", *, merge: bool = Tru
         r.other = "tried"
         rows, cols = _other_rows(target, flt, p.file, other)
         if rows is not None:
+            if target == LOT and flt and paths.third_file():
+                from . import lot_third
+                rows = lot_third.complete_rows(other, cols, rows)
             r.rows, r.cols, r.file_path, r.from_other = rows, cols, other, True
         return r
     # 2026-12-11 ご指示: オフライン(PLEASE WAIT.txt の日も)は、第2に引当があればそれだけを使い、第1は見ない。

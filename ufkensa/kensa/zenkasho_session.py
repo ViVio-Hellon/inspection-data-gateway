@@ -1095,6 +1095,7 @@ class ZenkashoSession(SubInspectionCommon):
                         self._msgs.append(Message("ロット登録をやめました", WARN, source="2026-12-13"))
                         return None
                 self._msgs.extend(lot_ledger.side_messages(sc))
+                lotmod.third_check(upper, getattr(st, "dbflag", "") or "")
             f.lot_box = upper
             self._call(zk.lot_box_change, b, **self._lot_kw())
         elif name == "KenNo":

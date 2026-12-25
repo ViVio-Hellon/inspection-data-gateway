@@ -87,6 +87,28 @@ def _raw_copy(src: Path, dst: Path) -> None:
     shutil.copyfile(src, dst)
 
 
+#: これより大きいファイル(完了2年など)は、中身を端から調べず、開けるかだけを見る
+CHECK_ALL_BYTES = 64 * 1024 * 1024
+
+
+def _broken(tmp: Path) -> str:
+    """2026-12-25: 写したファイルが壊れていないか("" = 使える)。壊れたまま読むと、ロット登録の途中でエラーになる。"""
+    if Path(str(tmp) + "-wal").exists():
+        return ""                                   # 書きかけの分が別ファイルにあるものは、ここでは決めない
+    try:
+        conn = sqlite3.connect(_uri(tmp), uri=True)
+        try:
+            conn.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()
+            if tmp.stat().st_size <= CHECK_ALL_BYTES:
+                got = str(conn.execute("PRAGMA quick_check(1)").fetchone()[0])
+                return "" if got == "ok" else got
+            return ""
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        return str(e)
+
+
 #: 最後に写せなかった理由(画面の「第1パスの台帳を読めません」に添える)
 _last_error: dict[str, str] = {}
 _cr.register_dict("lot_copy._last_error", _last_error, _lock)
@@ -197,6 +219,12 @@ def _local_copy_once(path_text: str) -> Optional[Path]:
             if not _snapshot(src, tmp):
                 _raw_copy(src, tmp)
             after = _stamp(src)
+            bad = _broken(tmp)
+            if bad:                                # 壊れている = 読めない(読み直してだめなら、呼び手が次のパスへ)
+                tmp.unlink(missing_ok=True)
+                _last_error[key] = f"ファイルが壊れています: {bad}"
+                log.warning("仕掛 DB が壊れているので使いません: %s(%s)", key, bad)
+                return None
         except OSError as e:
             tmp.unlink(missing_ok=True)
             trace.event("db.copy", f"仕掛 DB を手元へ写せませんでした: {src}({e})", level="WARNING", data={"path": key})
