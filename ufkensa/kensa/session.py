@@ -487,6 +487,7 @@ class Session:
                 env.messages.append(Message("ロット登録をやめました。いまのロットはそのままです", WARN, source="2026-12-13"))
                 return None
         env.messages.extend(lot_ledger.side_messages(sc))
+        lotmod.third_check(text, st.dbflag)      # 2026-12-25: 公差がどこからも取れないなら、画面を変える前に止める
         # line:(入力欄を空にする)
         st.lot = ""
         st.yama = ""

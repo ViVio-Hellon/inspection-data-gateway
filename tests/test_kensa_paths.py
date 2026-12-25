@@ -494,6 +494,23 @@ class SettingsApiTest(_Saved):
             self.assertEqual(lot_row["in_use"][paths.OFFLINE], "第2だけ")
             self.assertEqual(self.post("/api/settings/path", key="lot", path="x").status_code, 400)   # 仕掛は slot が要る
 
+    def test_third_path(self) -> None:
+        """2026-12-25: 第3パス(公差だけの控え)。空なら使わない・確認にも出ない。"""
+        self.assertEqual(len(self.post("/api/settings/path/check", key="lot").get_json()["results"]), 2)
+        with mock.patch.object(auth, "master_edit_ok", return_value=True):
+            self.post("/api/settings/path", key="lot", slot="third", path=str(self.root) + "/")
+            st = self.post("/api/settings/path", key="lot", slot="third", name="K3").get_json()
+            row = [p for p in st["paths"] if p["key"] == "lot"][0]
+            self.assertEqual((row["third"], row["third_name"], row["third_changed"]), (str(self.root) + "/", "K3", True))
+            self.assertEqual(self.post("/api/settings/path", key="lot", slot="third", name="a/b").status_code, 400)
+            r = self.post("/api/settings/path/check", key="lot").get_json()["results"]
+            self.assertEqual((r[2]["label"], r[2]["ok"]), ("第3パス", False))
+            self.assertIn("K3.sqlite3", r[2]["message"])
+            self.post("/api/settings/path/reset", key="lot")
+        self.assertEqual(paths.third_file(), "")
+        with mock.patch.object(auth, "master_edit_ok", return_value=False):
+            self.assertEqual(self.post("/api/settings/path", key="lot", slot="third", path="x").status_code, 403)
+
     def test_check_both(self) -> None:
         self.put(self.d2, "SIKALOTNOW")
         d = self.post("/api/settings/path/check", key="lot").get_json()

@@ -710,12 +710,19 @@ def read_lot_row(lot: str) -> Optional[dict[str, Any]]:
             raise datasource.DbMissing("DBファイルが見つかりません: " + paths.db_file("SIKALOTNOW"))
         return None
     out = dict(zip(r.cols, r.values))
-    out[ROW_INFO] = {"path": r.path, "notes": list(r.notes)}      # 公差 0 のときの理由(列ではない)
+    if r.stop:                                      # 2026-12-25: 公差が第3パスでも取れない
+        raise flow.Stop(r.stop, source="2026-12-25")
+    out[ROW_INFO] = {"path": r.path, "notes": list(r.notes), "third": r.third}      # 公差 0 のときの理由(列ではない)
     return out
 
 
 #: read_lot_row の行に付ける「どの台帳を元にしたか」の鍵(列名とぶつからない)
 ROW_INFO = "\x00row_info"
+
+
+def third_note(row: dict[str, Any]) -> str:
+    """第3パスの公差を使ったときの知らせ("" = 使っていない)。"""
+    return str((row.get(ROW_INFO) or {}).get("third") or "")
 
 
 def zero_tolerance_note(row: dict[str, Any], keys: list[str]) -> str:
@@ -789,6 +796,8 @@ def combo_change(book: Book, *, fullwidth_fields_readable: bool = True, null_rai
                 book.write(ws, row_no, 13, vbx.fmt(om, pat))
                 book.write_formula(ws, row_no, 19, sh.TOLERANCE_FORMULAS[(row_no, 19)])
                 book.write_formula(ws, row_no, 17, sh.TOLERANCE_FORMULAS[(row_no, 17)])
+            if third_note(row):
+                fx.msg(third_note(row), flow.WARN, "2026-12-25")
             if zero_keys:
                 fx.msg(zero_tolerance_note(row, zero_keys), flow.WARN, "UFCask:470")
         if not no_fl:

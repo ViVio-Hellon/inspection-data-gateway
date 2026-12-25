@@ -735,6 +735,7 @@ class CaskSession(SubInspectionCommon):
                     book.fx.messages.append(Message("ロット登録をやめました", WARN, source="2026-12-13"))
                     return book.fx
             side = lot_ledger.side_messages(sc)
+            lotmod.third_check(text, getattr(self.uf1_state(), "dbflag", "") or "")
         book.cask.lot_box = text
         out = cask.lot_box_change(book)
         book.fx.messages.extend(side)

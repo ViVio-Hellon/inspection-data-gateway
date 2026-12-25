@@ -111,6 +111,31 @@ function lotPathCell(p, td, inputs, names) {
     td.append(head, f.box);
     inputs.push(f.input);
   }
+  // 2026-12-25: 第3パス(公差だけの台帳)。空なら使わない
+  const h3 = document.createElement("small");
+  h3.textContent = "第3パス(公差だけの控え。空なら使いません)";
+  h3.style.fontWeight = "700";
+  const f3 = pathInput(p, "third", "仕掛台帳の第3パス");
+  const n3 = document.createElement("label");
+  n3.style.display = "block";
+  const n3t = document.createElement("small");
+  n3t.className = "muted";
+  n3t.textContent = "第3パスで読む名前: ";
+  const n3i = document.createElement("input");
+  n3i.className = "input";
+  n3i.style.width = "14em";
+  n3i.value = p.third_name || "";
+  n3i.placeholder = p.third_name_default;
+  n3i.dataset.field = "third_name";
+  n3i.disabled = !S.master_edit.possible;
+  n3i.setAttribute("aria-label", "第3パスで読む名前");
+  n3.append(n3t, n3i);
+  const n3n = document.createElement("small");
+  n3n.className = "muted";
+  n3n.style.display = "block";
+  n3n.textContent = "ふだんは読みません。第2パスで読んでいて、公差を第1パスで補えないときだけ使います";
+  td.append(h3, f3.box, n3, n3n);
+  inputs.push(f3.input, n3i);
   const box = document.createElement("div");
   box.className = "muted";
   box.style.marginTop = "4px";
@@ -191,7 +216,7 @@ function renderPaths() {
   $("pathsLock").textContent = me.possible
     ? (me.ok ? "編集できます(管理者パスワードを入れてあります)。" : "変えるときは管理者パスワードを聞きます。")
     : "変えるには、アクセス権限の「管理者」(Administrator)と管理者パスワードが要ります。";
-  const changed = S.paths.filter((p) => p.key !== "log" && (p.single ? p.changed : (p.first_changed || p.second_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)))));
+  const changed = S.paths.filter((p) => p.key !== "log" && (p.single ? p.changed : (p.first_changed || p.second_changed || p.third_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)))));
   $("resetAll").disabled = !me.possible || !changed.length;
   $("resetAll").title = changed.length ? `既定から変わっている項目: ${changed.map((p) => p.label).join("・")}` : "すべて既定のままです";
   // 2026-11-16(現場の声「使用パスが多い」): 入力 / 出力(検査で使う)/ 出力(その他)/ 道具 に分け、
@@ -299,13 +324,13 @@ function pathRow(p) {
       save.textContent = "保存";
       save.addEventListener("click", () => saveRow(p, inputs, names));
       act.append(" ", save);
-      const lotChanged = !p.single && (p.first_changed || p.second_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)));
+      const lotChanged = !p.single && (p.first_changed || p.second_changed || p.third_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)));
       if (p.key === "log" ? p.changed : (p.single ? p.changed : lotChanged)) {
         const reset = document.createElement("button");
         reset.className = "btn";
         reset.type = "button";
         reset.textContent = "既定に戻す";
-        reset.title = p.image ? "既定: 同梱の VBA の絵" : p.single ? "既定: " + (p.default || "(空)") : "第1・第2のパスと名前をまとめて既定に戻します";
+        reset.title = p.image ? "既定: 同梱の VBA の絵" : p.single ? "既定: " + (p.default || "(空)") : "第1・第2・第3のパスと名前をまとめて既定に戻します";
         reset.addEventListener("click", () => (p.key === "log"
           ? postPath({ key: p.key, path: "", reset: true }, "ログの出力パスを既定に戻しました")
           : resetPaths({ key: p.key })));
@@ -655,12 +680,12 @@ async function resetPaths(body) {
 }
 
 async function resetAll() {
-  const changed = S.paths.filter((p) => p.key !== "log" && (p.single ? p.changed : (p.first_changed || p.second_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)))));
+  const changed = S.paths.filter((p) => p.key !== "log" && (p.single ? p.changed : (p.first_changed || p.second_changed || p.third_changed || (p.second_names.some((n) => n.value) || (p.first_names || []).some((n) => n.value)))));
   if (!changed.length) {
     toast("すべて既定のままです", "info");
     return;
   }
-  const list = changed.map((p) => "・" + p.label + (p.single ? `: ${p.path || "(空)"} → ${p.default || "(空)"}` : "(第1・第2のパスと名前)")).join("\n");
+  const list = changed.map((p) => "・" + p.label + (p.single ? `: ${p.path || "(空)"} → ${p.default || "(空)"}` : "(第1・第2・第3のパスと名前)")).join("\n");
   const ok = await confirmBox(`使用パスを、すべて既定(VBA のオンラインの値)に戻します。\n本番のフォルダを指すようになります。\n\n${list}\n\n(モードとログの出力パスは変えません)`,
     { ok: "すべて既定に戻す", cancel: "やめる", danger: true });
   if (!ok) return;
@@ -672,6 +697,10 @@ async function saveRow(p, inputs, names) {
   for (const input of inputs) {
     const field = input.dataset.field;
     if (input.value === (p[field] ?? "")) continue;
+    if (field === "third_name") {
+      bodies.push({ key: p.key, slot: "third", name: input.value });
+      continue;
+    }
     bodies.push(field === "path" ? { key: p.key, path: input.value } : { key: p.key, slot: field, path: input.value });
   }
   for (const n of names) {

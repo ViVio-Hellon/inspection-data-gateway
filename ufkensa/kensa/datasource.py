@@ -289,31 +289,14 @@ def fill_from_first(db: Union[str, Path], cols: list[str], rows: list, added: li
     if lot_columns.which_db(cols) != "SIKALOTNOW" or not rows:
         return rows
     try:
-        base = paths.slot_value(paths.LOT, paths.FIRST)
-        first_text = paths.join(base, paths.first_name("SIKALOTNOW"))
-        if resolve(db).resolve() == resolve(first_text).resolve():
+        if resolve(db).resolve() == resolve(_first_text()).resolve():
             return rows
-        actual = _actual_file(first_text)                # 第1も手元へ写してから読む(共有を直接読まない)
-        if actual is None:
-            return rows
-        st = actual.stat()
-        stamp = (str(actual), st.st_size, st.st_mtime_ns)
-        hit = _first_index.get("SIKALOTNOW")
-        if hit is None or hit[0] != stamp:
-            fcols, frows = _read(first_text, "仕掛")    # 第1は列がそろっているので、ここで補う処理は走らない
-            idx = {c: i for i, c in enumerate(fcols)}
-            full, by_lot = {}, {}
-            for r in frows:
-                k = tuple(str(r[idx[c]] or "").strip() if c in idx and idx[c] < len(r) else ""
-                          for c in ("ﾛｯﾄ番号", "検査番号", "ｵｰﾀﾞｰ番号"))
-                full.setdefault(k, r)
-                by_lot.setdefault(k[0], r)
-            hit = (stamp, idx, full, by_lot)
-            _first_index["SIKALOTNOW"] = hit
-    except (OSError, sqlite3.Error, DbMissing, TableMissing) as e:
-        log.info("第1の仕掛台帳で補えませんでした: %s", e)
+    except (OSError, ValueError):
         return rows
-    _stamp, idx, full, by_lot = hit
+    hit = first_index()
+    if hit is None:
+        return rows
+    _stamp, idx, _full, _by_lot = hit
     me = {c: i for i, c in enumerate(cols)}
     take = [(me[c], idx[c]) for c in added if c in idx]
     if not take:
@@ -321,9 +304,7 @@ def fill_from_first(db: Union[str, Path], cols: list[str], rows: list, added: li
     out = []
     n = 0
     for r in rows:
-        k = tuple(str(r[me[c]] or "").strip() if c in me and me[c] < len(r) else ""
-                  for c in ("ﾛｯﾄ番号", "検査番号", "ｵｰﾀﾞｰ番号"))
-        src = full.get(k) or by_lot.get(k[0])
+        src = _first_find(hit, *(r[me[c]] if c in me and me[c] < len(r) else "" for c in _FIRST_KEY))
         if src is not None:
             r = list(r)
             for i, j in take:
@@ -333,6 +314,51 @@ def fill_from_first(db: Union[str, Path], cols: list[str], rows: list, added: li
         out.append(r)
     log.info("第2の仕掛台帳に無い列 %d 個を、第1の同じロットで補いました(%d 行)", len(take), n)
     return out
+
+
+_FIRST_KEY = ("ﾛｯﾄ番号", "検査番号", "ｵｰﾀﾞｰ番号")
+
+
+def _first_text() -> str:
+    return paths.join(paths.slot_value(paths.LOT, paths.FIRST), paths.first_name("SIKALOTNOW"))
+
+
+def first_index() -> Optional[tuple]:
+    """第1の SIKALOT の「ロットの鍵 → 行」。第1が読めなければ None。"""
+    try:
+        first_text = _first_text()
+        actual = _actual_file(first_text)                # 第1も手元へ写してから読む(共有を直接読まない)
+        if actual is None:
+            return None
+        st = actual.stat()
+        stamp = (str(actual), st.st_size, st.st_mtime_ns)
+        hit = _first_index.get("SIKALOTNOW")
+        if hit is None or hit[0] != stamp:
+            fcols, frows = _read(first_text, "仕掛")    # 第1は列がそろっているので、ここで補う処理は走らない
+            idx = {c: i for i, c in enumerate(fcols)}
+            full, by_lot = {}, {}
+            for r in frows:
+                k = tuple(str(r[idx[c]] or "").strip() if c in idx and idx[c] < len(r) else ""
+                          for c in _FIRST_KEY)
+                full.setdefault(k, r)
+                by_lot.setdefault(k[0], r)
+            hit = (stamp, idx, full, by_lot)
+            _first_index["SIKALOTNOW"] = hit
+    except (OSError, sqlite3.Error, DbMissing, TableMissing) as e:
+        log.info("第1の仕掛台帳で補えませんでした: %s", e)
+        return None
+    return hit
+
+
+def _first_find(hit: tuple, lot: object, ken: object, order: object) -> Optional[list]:
+    k = tuple(str(v or "").strip() for v in (lot, ken, order))
+    return hit[2].get(k) or hit[3].get(k[0])
+
+
+def first_row(hit: tuple, lot: object, ken: object = "", order: object = "") -> Optional[dict]:
+    """第1の同じロットの行(`fill_from_first` が使うのと同じ行)。無ければ None。"""
+    r = _first_find(hit, lot, ken, order)
+    return None if r is None else {c: r[i] for c, i in hit[1].items() if i < len(r)}
 
 
 def get_records(db: Union[str, Path], table: str, sql_filter: str = "") -> Optional[list[list[str]]]:

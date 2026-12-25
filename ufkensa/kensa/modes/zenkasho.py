@@ -500,6 +500,8 @@ def combo_change(book: Book, *, diagonal: Optional[Callable[[float, float], floa
                 book.write(zs, row_no, 13, vbx.fmt(om, pat))
                 book.write_formula(zs, row_no, 19, sh.TOLERANCE_FORMULAS[(row_no, 19)])
                 book.write_formula(zs, row_no, 17, sh.TOLERANCE_FORMULAS[(row_no, 17)])
+            if ck.third_note(row):
+                fx.msg(ck.third_note(row), flow.WARN, "2026-12-25")
             if zero_keys:
                 fx.msg(ck.zero_tolerance_note(row, zero_keys), flow.WARN, "UFMit:680")
             book.write(zs, 1, 12, fv("品質ｸﾞﾚｰﾄﾞ_ﾗﾃﾗﾙﾎﾞｰ"))
