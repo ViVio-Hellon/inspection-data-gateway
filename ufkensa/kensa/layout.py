@@ -513,6 +513,23 @@ def right_angle_display(state: KensaState, n: str, count: str = "") -> None:
         _show(state, "L10", False)
         for p in FIVE:
             _show(state, kou_name(p), False)
+    used = _small_positions(state)
+    if used is not None:                                 # 測らない板の直角度は出さない(値が入っている欄は残す)
+        for p in FIVE:
+            if p not in used and state.ctl(kou_name(p)).value == "":
+                _show(state, kou_name(p), False)
+
+
+def _small_positions(state: KensaState) -> Optional[tuple[str, ...]]:
+    """少枚数(厚板の検番 H)で、幅・丈を測る位置。検査回数がまだ決まっていない(5 か所とも出ている)・ほかの作業は None。
+
+    2026-12-25(現場の声): ラテラルボー・直角度は幅・丈と同じ板で測る(5枚=1,3,5 / 4枚=1,3,4 / 3枚=1,2,3 / 2枚=1,2 / 1枚=1)。
+    SmallNumberCount のあとに LSelectLateral が走ると(履歴の読み戻し・帳票の見本)、どの枚数でも 1,3,5 に戻っていた。
+    """
+    if not (state.is_work("少枚数") and state.work_caption.get("厚板") == "H"):
+        return None
+    used = tuple(p for p in FIVE if state.ctl(p + "5").visible)
+    return used if 0 < len(used) < len(FIVE) else None
 
 
 def right_need_display(state: KensaState, n: str) -> None:
@@ -566,6 +583,14 @@ def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
         _show(state, "L11", False)
         for p in FIVE:
             _show(state, lateral_name(p), False)
+        return
+    used = _small_positions(state)
+    if used is not None:                                 # 幅・丈と同じ板だけ(値が入っている欄は残す)
+        sheets = state.ken_h[7].value
+        if vbx.is_numeric(sheets):
+            used = used[:max(1, int(vbx.val(sheets)))]
+        for p in FIVE:
+            _show(state, lateral_name(p), p in used or state.ctl(lateral_name(p)).value != "")
 
 
 @dataclass

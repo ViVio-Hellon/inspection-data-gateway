@@ -1671,6 +1671,9 @@ def small_number_count(tb: int, uf: Uf1, lot_rows: Optional[Sequence[Sequence[ob
         ch.vis(["CBH", "DBH", "EBH", "UBH", "TSU", "TSC", "TSD", "TSE", "TEU", "TEC", "TED", "TEE"], False)
         if show_late:
             ch.vis(["LateralU", "LateralC", "LateralD", "LateralE"], False)
+    if show_late and not 1 <= tb <= 5:
+        # 2026-12-25: 検査回数がまだ決まらない間も、厚板と同じ 3 か所(1・3・5)。5 か所は出さない
+        ch.vis([lateral_name("U"), lateral_name("D")], False)
     if show_late:
         _lateral_by_sheets(ch, uf)
     return ch

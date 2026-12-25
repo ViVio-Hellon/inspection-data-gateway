@@ -51,7 +51,10 @@ def _row_visible(state: KensaState, r: int) -> bool:
 
 def build(state: KensaState, extra: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     v = state.view
-    positions = [{"key": p, "label": v[p].value or p, "visible": v[p].visible} for p in grid.POSITIONS]
+    # 2026-12-25(現場の声): 少枚数は、無い板(SmallNumberCount が枠 FM? を隠した位置)の行・列ごと出さない
+    small = state.is_work("少枚数")
+    positions = [{"key": p, "label": v[p].value or p, "visible": v[p].visible and (not small or v["FM" + p].visible)}
+                 for p in grid.POSITIONS]
     rows = []
     for r in range(1, 15):
         label = v.get(_ROW_LABEL[r])

@@ -1567,7 +1567,6 @@ function smpKind(work) {
   if (!SMP) return "";
   if (SMP.thin.includes(work)) return "thin";
   if (SMP.small.includes(work)) return "small";
-  if (SMP.thick.includes(work)) return "thick";
   return "";
 }
 function smpFields() {

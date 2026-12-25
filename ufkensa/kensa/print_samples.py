@@ -37,7 +37,7 @@ WORKS: dict[str, tuple[str, str, float, float, float]] = {
     "T(薄板)": ("薄板", "T", 2.0, 1000.0, 2000.0),
 }
 YAMA = ("1", "2", "3", "4")
-AT = ("4", "2")              # 厚4ヵ所 / 厚2ヵ所
+AT = ("4", "2")              # 厚4ヵ所 / 厚2ヵ所(薄板だけ。厚板は必ず 4ヵ所: 2026-12-25)
 INSPE = ("ge26", "le25")     # 検入≧26 / 検入≦25
 LOT_FIELDS = ["検査番号", "ﾛｯﾄ番号", "ｵｰﾀﾞｰ板厚", "設計_設備ｺｰｽ", "実績_設備ｺｰｽ"]
 HIKI_FIELDS = ["ﾛｯﾄ番号", "x", "検査番号"]
@@ -47,7 +47,7 @@ HIKI_FIELDS = ["ﾛｯﾄ番号", "x", "検査番号"]
 class Pattern:
     work: str = "H(厚板)"
     yama: str = "1"          # 薄板だけ
-    at: str = "4"            # 薄板・厚板で「厚2ヵ所」ボタンが出るとき
+    at: str = "4"            # 薄板で「厚2ヵ所」ボタンが出るとき
     inspe: str = "ge26"      # 薄板(山数 1・2)で「検入≦25」ボタンが出るとき
     lateral: bool = False
     right: bool = False      # 直角度
@@ -75,7 +75,7 @@ class Pattern:
             parts += [f"{self.yama}山", "厚2ヵ所" if self.at == "2" else "厚4ヵ所",
                       "検入≦25" if self.inspe == "le25" else "検入≧26"]
         elif name == "厚板":
-            parts.append("厚2ヵ所" if self.at == "2" else "厚4ヵ所")
+            parts.append("厚4ヵ所")
         elif name == "少枚数":
             parts.append(f"{self.sheets}枚")
         parts += [f"ラテラル{'有' if self.lateral else '無'}", f"直角度{'有' if self.right else '無'}",
@@ -155,8 +155,6 @@ def build_state(p: Pattern) -> tuple[KensaState, SampleHooks]:
             layout.inspe_butt_click(s, h)
     else:
         layout.select_work(s, name, h)
-        if name == "厚板" and p.at == "2" and s.at_butt_visible and s.at_butt_caption == "厚2ヵ所":
-            layout.at_butt_click(s, h)
     # ロットの引当で「要」になったときと同じ表示(layout._lselect_allocations)と、ロットから来る値
     # (2026-12-03: 帳票はこの値で ラテラルボー/直角度 の列・フリー反りの見出しを出し分ける。wiring.apply_reflect と同じ)
     if p.lateral:
@@ -195,7 +193,7 @@ def fill_values(s: KensaState) -> int:
             if cell.get("name") and cell["visible"] and cell.get("enabled", True):
                 s.cells[cell["name"]].value = _sample_value(row["label"], s)
                 n += 1
-    for d, val in ((s.diag, _sample_value("対角", s)), (s.lateral, "1.0"), (s.diag_kou, "0.5")):
+    for d, val in ((s.diag, "0.0"), (s.lateral, "1.0"), (s.diag_kou, "0.5")):
         for pos, c in d.items():
             if c.visible and c.enabled:
                 c.value = val
@@ -269,10 +267,8 @@ def all_patterns() -> list[Pattern]:
     for work, (name, *_rest) in WORKS.items():
         if name == "薄板":
             base = [Pattern(work=work, yama=y, at=a, inspe=i) for y in YAMA for a in AT for i in INSPE]
-        elif name == "厚板":
-            base = [Pattern(work=work, at=a) for a in AT]
         elif name == "少枚数":
-            base = [Pattern(work=work, sheets=n) for n in (1, 3, 5)]
+            base = [Pattern(work=work, sheets=n) for n in (1, 2, 3, 4, 5)]
         else:
             base = [Pattern(work=work)]
         for b in base:
@@ -285,4 +281,4 @@ def options() -> dict[str, Any]:
     return {"works": list(WORKS), "yama": list(YAMA), "at": [{"v": "4", "label": "厚4ヵ所"}, {"v": "2", "label": "厚2ヵ所"}],
             "inspe": [{"v": "ge26", "label": "検入≧26"}, {"v": "le25", "label": "検入≦25"}],
             "thin": [w for w, t in WORKS.items() if t[0] == "薄板"], "small": [w for w, t in WORKS.items() if t[0] == "少枚数"],
-            "thick": [w for w, t in WORKS.items() if t[0] == "厚板"], "total": len(all_patterns())}
+            "total": len(all_patterns())}
