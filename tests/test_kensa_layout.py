@@ -445,7 +445,7 @@ class EventsTest(QuirkCase):
         msgs = []
         s.yama = "5"
         layout.yama_change(s, h, msgs)
-        self.assertEqual((s.yama_tag, msgs[0].text), ("別フォーム", "別フォームで検査してください"))
+        self.assertEqual((s.yama_tag, msgs[0].text), ("別フォーム", layout.OTHER_FORM))
         s.load = "off"
         s.yama = "7"
         layout.yama_change(s, h)

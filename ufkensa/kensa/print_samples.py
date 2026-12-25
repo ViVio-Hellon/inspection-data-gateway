@@ -34,6 +34,9 @@ WORKS: dict[str, tuple[str, str, float, float, float]] = {
     "耳付(極厚)": ("極厚", "H", 120.0, 1250.0, 2500.0),
     "N(薄板)": ("薄板", "N", 2.0, 1000.0, 2000.0),
     "L(薄板)": ("薄板", "L", 2.0, 1000.0, 2000.0),
+    "K(薄板)": ("薄板", "K", 2.0, 1000.0, 2000.0),
+    "S(薄板)": ("薄板", "S", 2.0, 1000.0, 2000.0),
+    "F(薄板)": ("薄板", "F", 2.0, 1000.0, 2000.0),
     "T(薄板)": ("薄板", "T", 2.0, 1000.0, 2000.0),
 }
 YAMA = ("1", "2", "3", "4")
@@ -72,8 +75,10 @@ class Pattern:
         name, ken = WORKS[self.work][0], WORKS[self.work][1]
         parts = [self.work]
         if name == "薄板":
-            parts += [f"{self.yama}山", "厚2ヵ所" if self.at == "2" else "厚4ヵ所",
-                      "検入≦25" if self.inspe == "le25" else "検入≧26"]
+            fixed = ken == "T"                               # T は厚4ヵ所固定・検入の選択なし(2026-12-25)
+            parts += [f"{self.yama}山", "厚2ヵ所" if self.at == "2" and not fixed else "厚4ヵ所"]
+            if not fixed and self.yama in ("1", "2"):
+                parts.append("検入≦25" if self.inspe == "le25" else "検入≧26")
         elif name == "厚板":
             parts.append("厚4ヵ所")
         elif name == "少枚数":
@@ -266,7 +271,10 @@ def all_patterns() -> list[Pattern]:
     flags = list(itertools.product((False, True), repeat=3))
     for work, (name, *_rest) in WORKS.items():
         if name == "薄板":
-            base = [Pattern(work=work, yama=y, at=a, inspe=i) for y in YAMA for a in AT for i in INSPE]
+            # 選べる組み合わせだけ: 検番 T は 厚4ヵ所 固定・検入なし、検入は 1・2 山だけ
+            t = _rest[0] == "T"
+            base = [Pattern(work=work, yama=y, at=a, inspe=i) for y in YAMA for a in (AT[:1] if t else AT)
+                    for i in (INSPE if not t and y in ("1", "2") else INSPE[:1])]
         elif name == "少枚数":
             base = [Pattern(work=work, sheets=n) for n in (1, 2, 3, 4, 5)]
         else:
@@ -280,5 +288,6 @@ def all_patterns() -> list[Pattern]:
 def options() -> dict[str, Any]:
     return {"works": list(WORKS), "yama": list(YAMA), "at": [{"v": "4", "label": "厚4ヵ所"}, {"v": "2", "label": "厚2ヵ所"}],
             "inspe": [{"v": "ge26", "label": "検入≧26"}, {"v": "le25", "label": "検入≦25"}],
-            "thin": [w for w, t in WORKS.items() if t[0] == "薄板"], "small": [w for w, t in WORKS.items() if t[0] == "少枚数"],
+            "thin": [w for w, t in WORKS.items() if t[0] == "薄板"], "fixed4": [w for w, t in WORKS.items() if t[0] == "薄板" and t[1] == "T"],
+            "small": [w for w, t in WORKS.items() if t[0] == "少枚数"],
             "total": len(all_patterns())}

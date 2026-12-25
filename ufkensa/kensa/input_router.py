@@ -15,7 +15,7 @@ from typing import Optional
 from . import vbx
 from .model import NORMAL, THICK_ROWS, Switch, bad_name, diag_name, is_thick
 from .flow import ERROR, INFO, WARN, Message, Stop
-from .grid import (BORDER_BLACK, BORDER_RED, COLOR_DEFAULT, COLOR_WHITE, COLOR_YELLOW, Hooks, KensaState,
+from .grid import (BORDER_BLACK, BORDER_RED, COLOR_DEFAULT, COLOR_WHITE, COLOR_YELLOW, OTHER_FORM, Hooks, KensaState,
                    fm_clear, ken_flags, small_count_th)
 
 PACKETS = ("DT", "#L", "#〆")
@@ -385,7 +385,7 @@ def inp_change(state: KensaState, hooks: Hooks) -> list[Message]:
     if state.yama_visible and state.yama == "":
         raise Stop("山数の入力がありません" + "\r\n" + "選択してください", level=WARN, source="UF1:4569")
     if state.yama_tag == "別フォーム":
-        raise Stop("別フォームで検査してください", level=ERROR, source="UF1:4574")
+        raise Stop(OTHER_FORM, level=ERROR, source="UF1:4574")
     if ken_count_missing(state):
         # 2026-11-10(第3段の続き 2): 枚数があって検査回数が無いと、すぐ「検査済」で何も入らなかった。入れるまで止める。
         # 山数と違い INP を空に戻す(検査回数を入れた後、同じ値が届いても受ける)

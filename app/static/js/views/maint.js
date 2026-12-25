@@ -1572,6 +1572,10 @@ function smpKind(work) {
 function smpFields() {
   const k = smpKind($("smpWork").value);
   for (const l of document.querySelectorAll("#smpForm [data-for]")) l.hidden = !l.dataset.for.split(" ").includes(k);
+  // 検番 T は 厚4ヵ所 固定・検入の選択なし。検入は 1・2 山だけ
+  const fixed = k === "thin" && (SMP.fixed4 || []).includes($("smpWork").value);
+  if (fixed) $("smpAt").closest("label").hidden = true;
+  if (fixed || Number($("smpYama").value) > 2) $("smpInspe").closest("label").hidden = true;
 }
 function smpPattern() {
   return { work: $("smpWork").value, yama: $("smpYama").value, at: $("smpAt").value, inspe: $("smpInspe").value,
@@ -1661,6 +1665,7 @@ async function smpMake(pattern) {
   } catch (err) { toastError(err); }
 }
 $("smpWork").addEventListener("change", smpFields);
+$("smpYama").addEventListener("change", smpFields);
 $("smpMake").addEventListener("click", () => smpMake());
 $("smpAll").addEventListener("click", async () => {
   const b = $("smpAll");
