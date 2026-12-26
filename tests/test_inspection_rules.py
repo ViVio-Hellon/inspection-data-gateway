@@ -52,16 +52,17 @@ class InspectionRulesTest(unittest.TestCase):
         self.assertTrue(all(s.ctl(f"S{i}").visible for i in range(1, 5)))
 
     def test_thick_points_choice(self) -> None:
-        """N・K・S・F は 2HI 材でも 6mm 超でも選べる。T は 4 か所固定。"""
+        """N・K・S・F は選べる(6mm 超でも)。T と 2HI 材は 4 か所固定。"""
         for ken in "NKSFT":
             for course in ("HOT L-1 KEN", "2HI L-1 KEN"):
                 for atu in (2.0, 6.5):
                     for yama in "1234":
                         with self.subTest(ken=ken, course=course, atu=atu, yama=yama):
                             s, h, _m = make(ken, yama, atu=atu, course=course)
-                            self.assertEqual(s.at_butt_visible, ken != "T")
+                            choice = ken != "T" and "2HI" not in course
+                            self.assertEqual(s.at_butt_visible, choice)
                             self.assertTrue(s.ctl("S3").visible and s.ctl("S4").visible)      # 始めは 4 か所
-                            if ken != "T":
+                            if choice:
                                 layout.at_butt_click(s, h)
                                 self.assertFalse(s.ctl("S3").visible or s.ctl("S4").visible)
                                 self.assertTrue(s.at_butt_visible)
