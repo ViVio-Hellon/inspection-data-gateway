@@ -489,7 +489,9 @@ function renderBad(v) {
   // 2026-11-11: VBA の ListBox と同じ 2 列(名前は左・コードは右)。<select> の中では列を揃えられないので、
   // 選べる一覧(role=listbox)で描く。名前が空(全角空白だけ)の行はコードだけを右に出す
   defectListbox($("defectList"), v.lists.defect || []);
-  const bad = Object.fromEntries(v.bad.map((c) => [c.pos, c]));
+  // 測らない位置(少枚数の 3〜5 など)は枚数の欄も出さない(2026-12-26)。値が入っている欄は残す
+  const shownPos = new Set(v.grid.positions.filter((p) => p.visible).map((p) => p.key));
+  const bad = Object.fromEntries(v.bad.map((c) => [c.pos, shownPos.has(c.pos) || c.value ? c : { ...c, visible: false }]));
   $("badGrid").replaceChildren(headRow(v.grid.positions),
     rowOf("枚数", POS.map((p) => inputTd(bad[p], `${p}Bad`, {
       width: "4em",

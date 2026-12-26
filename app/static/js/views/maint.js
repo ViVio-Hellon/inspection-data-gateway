@@ -1567,12 +1567,21 @@ function smpKind(work) {
   if (!SMP) return "";
   if (SMP.thin.includes(work)) return "thin";
   if (SMP.small.includes(work)) return "small";
-  if (SMP.thick.includes(work)) return "thick";
   return "";
 }
 function smpFields() {
   const k = smpKind($("smpWork").value);
   for (const l of document.querySelectorAll("#smpForm [data-for]")) l.hidden = !l.dataset.for.split(" ").includes(k);
+  // 検番 T は 厚4ヵ所 固定・検入の選択なし。検入は 1・2 山だけ
+  const fixed = k === "thin" && (SMP.fixed4 || []).includes($("smpWork").value);
+  if (fixed) $("smpAt").closest("label").hidden = true;
+  // スラブ・耳付は ラテラルボー・直角度 を測らない(選べないように消す)
+  const plain = (SMP.plain || []).includes($("smpWork").value);
+  for (const id of ["smpLateral", "smpRight"]) {
+    $(id).closest("label").hidden = plain;
+    if (plain) $(id).checked = false;
+  }
+  if (fixed || Number($("smpYama").value) > 2) $("smpInspe").closest("label").hidden = true;
 }
 function smpPattern() {
   return { work: $("smpWork").value, yama: $("smpYama").value, at: $("smpAt").value, inspe: $("smpInspe").value,
@@ -1643,7 +1652,7 @@ function smpScreen(sc) {
     sc.tolerance.lateral_text ? `ラテラル公差 ${sc.tolerance.lateral_text}` : "",
     sc.tolerance.taik ? `直角度等級 ${sc.tolerance.taik}` : "",
   ].filter(Boolean).join(" ・ ");
-  return [el("p", "smp__facts", facts), t];
+  return [el("p", "smp__facts", facts), t, el("p", "muted maint__small", "枠の無い所は、測らない所です(測定画面にも欄を出しません)。")];
 }
 async function smpMake(pattern) {
   $("smpProb").hidden = true;
@@ -1662,6 +1671,7 @@ async function smpMake(pattern) {
   } catch (err) { toastError(err); }
 }
 $("smpWork").addEventListener("change", smpFields);
+$("smpYama").addEventListener("change", smpFields);
 $("smpMake").addEventListener("click", () => smpMake());
 $("smpAll").addEventListener("click", async () => {
   const b = $("smpAll");

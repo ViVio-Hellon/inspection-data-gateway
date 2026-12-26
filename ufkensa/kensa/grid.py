@@ -35,6 +35,9 @@ from . import vbx
 #: 位置と行数は model.py で決める(F11〜F14 は存在しない)
 from .model import POSITIONS, ROW_COUNT, Face, FormTag, Measures, Switch, Verdict, JUDGED_NAMES, set_verdict, verdict_of_color  # noqa: E402
 
+#: 5 山以上(VBA の文言 + 2026-12-25 の現場の決まり: 全ヵ所で 7 回)
+OTHER_FORM = "別フォームで検査してください\r\n5山以上は「全ヵ所」で 7 回検査します(左のメニューの 3)"
+
 #: 作業選択(OptionButton の名前)
 WORKS: tuple[str, ...] = ("厚板", "薄板", "少枚数", "極厚", "スラブ")
 

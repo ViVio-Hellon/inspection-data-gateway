@@ -1174,6 +1174,7 @@ def _history_load_normal(out: FormRestore, c, cur: Mapping[str, str], aorb: str)
                 out.back_colors[f"{f}{i}"] = RGB_WHITE_DEFAULT
     if ken_l == "H" and ken_r == "数":
         out.calls.append(("LSelect", "少枚数"))
+        out.calls.append(("SmallNumberCount履歴",))        # 2026-12-25: 測った枚数の位置だけ出す(LSelectLateral より前)
     if ken_l == "H" and ken_r == "H":
         out.calls.append(("LSelect", "厚板"))
     if ken_l != "H" and ken_r in ("1", "2", "3"):

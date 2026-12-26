@@ -15,7 +15,7 @@ from . import paths, vbx
 from .model import FormTag, NORMAL, Switch, THICK_ROWS, bh_name, diag_name, kou_name, lateral_name, thick_format, visual_under_name, visual_up_name
 from .flow import ERROR, INFO, Message
 from . import size_thresholds
-from .grid import (WORKS, Hooks, KensaState, ken_flags, small_count_th, typed_cmp,
+from .grid import (OTHER_FORM, POSITIONS, WORKS, Hooks, KensaState, ken_flags, small_count_th, typed_cmp,
                    variant_eq)
 
 #: VBA の On Error Resume Next で飛ばされる実行時エラーに当たる Python の例外
@@ -472,6 +472,7 @@ def inspe_butt_click(state: KensaState, hooks: Hooks) -> None:
             inspection_select(state, "表示", hooks)
         elif size_thresholds.is_le(state.inspe_butt_caption):
             inspection_select(state, "非表示", hooks)
+        fit_extras(state)
     except VBA_ERRORS as _vba_e:
         vba_swallow(_vba_e, "layout.py inspe_butt_click")
         pass
@@ -513,6 +514,52 @@ def right_angle_display(state: KensaState, n: str, count: str = "") -> None:
         _show(state, "L10", False)
         for p in FIVE:
             _show(state, kou_name(p), False)
+    used = _small_positions(state)
+    if used is not None:                                 # 測らない板の直角度は出さない(値が入っている欄は残す)
+        for p in FIVE:
+            if p not in used and state.ctl(kou_name(p)).value == "":
+                _show(state, kou_name(p), False)
+
+
+def _small_positions(state: KensaState) -> Optional[tuple[str, ...]]:
+    """少枚数(厚板の検番 H)で、幅・丈を測る位置。検査回数がまだ決まっていない(5 か所とも出ている)・ほかの作業は None。
+
+    2026-12-25(現場の声): ラテラルボー・直角度は幅・丈と同じ板で測る(5枚=1,3,5 / 4枚=1,3,4 / 3枚=1,2,3 / 2枚=1,2 / 1枚=1)。
+    SmallNumberCount のあとに LSelectLateral が走ると(履歴の読み戻し・帳票の見本)、どの枚数でも 1,3,5 に戻っていた。
+    """
+    if not (state.is_work("少枚数") and state.work_caption.get("厚板") == "H"):
+        return None
+    used = tuple(p for p in FIVE if state.ctl(p + "5").visible)
+    return used if 0 < len(used) < len(FIVE) else None
+
+
+#: 直角度・ラテラルボーを測らない作業(VBA も帳票に列を作らない: Print:1046「耳付き、スラブの際も不要」)
+NO_EXTRAS = ("スラブ", "極厚")
+
+
+def fit_extras(state: KensaState) -> None:
+    """2026-12-26(現場の声): 測らない位置に、直角度・ラテラルボーの入力欄を出さない(不要なのに測るおそれ)。
+
+    - スラブ・極厚(耳付き): どちらも出さない(出しても帳票に載らなかった)
+    - 直角度: 対角を測る位置だけ / ラテラルボー: 幅・丈を測る位置だけ(検入≦25 で消えた位置に残っていた)
+    値が入っている欄は残す(消すと、見えない値が残る)。作業が未選択(強制描写・新規)のときは触らない。
+    """
+    if state.work not in ("厚板", "薄板", "少枚数") + NO_EXTRAS:
+        return
+    none = state.work in NO_EXTRAS
+    if none:
+        state.cache.right_need = False
+    right = state.cache.right_need
+    for p in POSITIONS:
+        c = state.diag_kou.get(p)
+        if c is not None:
+            _show(state, kou_name(p), (right and state.diag[p].visible) or (c.visible and c.value != ""))
+        c = state.lateral.get(p)
+        if c is not None and c.visible and c.value == "" and (none or not state.ctl(p + "5").visible):
+            _show(state, lateral_name(p), False)
+    if none:
+        _show(state, "L10", any(c.visible for c in state.diag_kou.values()))
+        _show(state, "L11", any(c.visible for c in state.lateral.values()))
 
 
 def right_need_display(state: KensaState, n: str) -> None:
@@ -527,6 +574,7 @@ def right_need_display(state: KensaState, n: str) -> None:
     for p in FIVE:
         if state.diag[p].visible:                    # 対角を測る位置だけ(対角の無い位置に直角度は無い)
             _show(state, kou_name(p), True)
+    fit_extras(state)
 
 
 def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
@@ -566,6 +614,15 @@ def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
         _show(state, "L11", False)
         for p in FIVE:
             _show(state, lateral_name(p), False)
+        return
+    used = _small_positions(state)
+    if used is not None:                                 # 幅・丈と同じ板だけ(値が入っている欄は残す)
+        sheets = state.ken_h[7].value
+        if vbx.is_numeric(sheets):
+            used = used[:max(1, int(vbx.val(sheets)))]
+        for p in FIVE:
+            _show(state, lateral_name(p), p in used or state.ctl(lateral_name(p)).value != "")
+    fit_extras(state)
 
 
 @dataclass
@@ -636,21 +693,20 @@ def judge_lot_allocations(state: KensaState, rows: list[list[str]], hooks: Hooks
 # LSelect
 # ------------------------------------------------------------------
 def _thin_yama_captions(state: KensaState, ken_no: str, *, with_ok: bool, four: bool = False,
-                        at_butt: bool = True) -> None:
+                        hi: bool = False) -> None:
     """LSelect の薄板 `Select Case UF1.Yama.Text`(FormRelat:2902-2967 / 3421-3497)。With UF1 の中の `.` の文。
 
-    at_butt=False(B56 を直したとき、2HI・6mm 超)は AtButt を表示し直さない。
+    2026-12-25(現場の決まり): 厚2/4ヵ所 の選択は、検番 T と 2HI 材(hi)では出さない(4 か所固定)。ほかは 6mm 超でも出す。
     """
     if not with_ok:
         return
     y = state.yama
-    ken_no_for_at = ken_no if at_butt else "T"      # 「検番が T 以外なら AtButt 表示」を効かせない(InspeButt は検番どおり)
     if y == "1":
         _caps(state, S="S", C="2", E="E", FS="S", FC="2", FE="E", OPS1="S", OPS3="2", OPS5="E",
               OPE1="S", OPE3="2", OPE5="E", U="", FU="", D="", FD="")
         if four:
             _caps(state, OPS2="", OPS4="", OPE2="", OPE4="")
-        if ken_no_for_at != "T":
+        if ken_no != "T" and not hi:
             state.at_butt_visible = True
         if state.yama_visible:
             state.inspe_butt_visible = True
@@ -660,7 +716,7 @@ def _thin_yama_captions(state: KensaState, ken_no: str, *, with_ok: bool, four: 
         _caps(state, S="2-2-S", U="", C="2-2-E", D="", E="2-1-E", FS="2-2-S", FU="", FC="2-2-E", FD="", FE="2-1-E",
               OPS1="2-2-S", OPS2="", OPS3="2-2-E", OPS4="", OPS5="2-1-E",
               OPE1="2-2-S", OPE2="", OPE3="2-2-E", OPE4="", OPE5="2-1-E")
-        if ken_no_for_at != "T":
+        if ken_no != "T" and not hi:
             state.at_butt_visible = True
         state.inspe_butt_visible = True
         if ken_no == "T":
@@ -670,11 +726,11 @@ def _thin_yama_captions(state: KensaState, ken_no: str, *, with_ok: bool, four: 
               FS="3-3-S", FU="3-3-E", FC="3-2-2", FD="3-1-S", FE="3-1-E",
               OPS1="3-3-S", OPS2="3-3-E", OPS3="3-2-2", OPS4="3-1-S", OPS5="3-1-E",
               OPE1="3-3-S", OPE2="3-3-E", OPE3="3-2-2", OPE4="3-1-S", OPE5="3-1-E")
-        if ken_no_for_at != "T":
+        if ken_no != "T" and not hi:
             state.at_butt_visible = True
         state.inspe_butt_visible = False
     elif y == "4" and four:
-        if ken_no_for_at != "T":
+        if ken_no != "T" and not hi:
             state.at_butt_visible = True
         state.inspe_butt_visible = False
 
@@ -721,21 +777,21 @@ def lselect(state: KensaState, n: str, hooks: Hooks, skip_db_check: bool = False
     state.blind_message = "少々お待ちください"            # frameblindfold("目隠し")
     try:
         _lselect_lot_facts(state, n, hooks, msgs, info)
-        ken_no, hi, atu_flag, course = info.ken_no, info.hi_flag, info.atu_flag, info.course
+        ken_no, course = info.ken_no, info.course
+        hi = info.hi_flag
         jumped = info.jumped
         with_ok = not jumped
         # B57: GoTo LineSkip が With UF1 の途中へ飛び、`.` の文がエラー91 で飛ばされる。直すと LineSkip 以降の `.` の文は効く
         fix_jump = jumped
-        # B56: 2HI 通過・6mm 超で消した AtButt を LineSkip でまた表示する(検番 T 以外)。直すと消したまま(DB を見たときだけ)
-        keep_at_hidden = (not jumped) and (hi or not atu_flag)
-        _lselect_headers(state, n, hooks, ken_no, hi, atu_flag, with_ok, fix_jump, keep_at_hidden)
+        _lselect_headers(state, n, hooks, ken_no, hi, with_ok, fix_jump)
         _lselect_common_cells(state)
         _lselect_rows_by_work(state, n, hooks)
-        _lselect_sumisei(state, n, hooks, ken_no, with_ok, fix_jump, keep_at_hidden)
+        _lselect_sumisei(state, n, hooks, ken_no, hi, with_ok, fix_jump)
         _lselect_gauge(state, n, hooks, course)
         _lselect_diag(state, n, hooks, with_ok, fix_jump)
         if not skip_db_check:
             _lselect_allocations(state, hooks, info)
+        fit_extras(state)
     finally:
         state.blind_message = ""                         # frameblindfold("通常")。途中で止まっても目隠しを残さない
     return info
@@ -846,8 +902,8 @@ def _lselect_lot_facts(state: KensaState, n: str, hooks: Hooks, msgs: list[Messa
     info.new_atu, info.course, info.jumped = new_atu, course, jumped
 
 
-def _lselect_headers(state: KensaState, n: str, hooks: Hooks, ken_no: str, hi: bool, atu_flag: bool,
-                     with_ok: bool, fix_jump: bool, keep_at_hidden: bool) -> None:
+def _lselect_headers(state: KensaState, n: str, hooks: Hooks, ken_no: str, hi: bool, with_ok: bool,
+                     fix_jump: bool) -> None:
     """段 2: 行の見出し(幅1…)・位置の見出し(S/S1/2…)・山数・AtButt。"""
     if with_ok:
         if n in ("厚板", "薄板", "少枚数"):
@@ -874,10 +930,9 @@ def _lselect_headers(state: KensaState, n: str, hooks: Hooks, ken_no: str, hi: b
             _caps(state, S="1", U="2", C="3", D="4", E="5", FS="1", FU="2", FC="3", FD="4", FE="5",
                   OPS1="1", OPS2="2", OPS3="3", OPS4="4", OPS5="5", OPE1="1", OPE2="2", OPE3="3", OPE4="4", OPE5="5")
         elif n == "薄板":
-            if not hi and not atu_flag:
-                state.at_butt_visible = False
-            if hi:
-                state.at_butt_visible = False
+            # 2026-12-25(現場の決まり): 厚2/4ヵ所 の選択は N・K・S・F は有り、T と 2HI 材は 4 か所固定。
+            # VBA は 2HI・6mm 超でいったん消すが、すぐ下の LineSkip でまた出していた(B56)
+            state.at_butt_visible = False
             state.inspe_butt_visible = True
             state.yama_visible = True
             _show(state, "YamaLabel", True)
@@ -886,10 +941,10 @@ def _lselect_headers(state: KensaState, n: str, hooks: Hooks, ken_no: str, hi: b
             if ken_no == "T":
                 state.inspe_butt_visible = False
             # LineSkip:(With が効いているときだけ)
-            _line_skip(state, ken_no, at_butt=not keep_at_hidden)
+            _line_skip(state, ken_no, hi)
     elif fix_jump and (n == "薄板" or (n == "住精" and state.is_work("薄板"))):
         # B57 を直す: GoTo LineSkip の先(薄板の見出し・AtButt)を効かせる。薄板以外の作業では薄板の見出しにしない
-        _line_skip(state, ken_no, at_butt=True)
+        _line_skip(state, ken_no, hi)
 
 
 
@@ -955,8 +1010,8 @@ def _lselect_rows_by_work(state: KensaState, n: str, hooks: Hooks) -> None:
 
 
 
-def _lselect_sumisei(state: KensaState, n: str, hooks: Hooks, ken_no: str, with_ok: bool, fix_jump: bool,
-                     keep_at_hidden: bool) -> None:
+def _lselect_sumisei(state: KensaState, n: str, hooks: Hooks, ken_no: str, hi: bool, with_ok: bool,
+                     fix_jump: bool) -> None:
     """段 5: 住精(いまの作業が厚板か薄板かで、その作業の表示に合わせる)。"""
     if n == "住精":
         if state.is_work("厚板"):
@@ -977,7 +1032,7 @@ def _lselect_sumisei(state: KensaState, n: str, hooks: Hooks, ken_no: str, with_
                   OPS1="S", OPS2="S1", OPS3="2", OPS4="E1", OPS5="E", OPE1="S", OPE2="S1", OPE3="2", OPE4="E1", OPE5="E")
         elif state.is_work("薄板"):
             _thin_body(state, hooks, set_diag=True)
-            _thin_yama_captions(state, ken_no, with_ok=with_ok or fix_jump, four=True, at_butt=not keep_at_hidden)
+            _thin_yama_captions(state, ken_no, with_ok=with_ok or fix_jump, four=True, hi=hi)
 
 
 
@@ -1068,13 +1123,13 @@ def _lselect_allocations(state: KensaState, hooks: Hooks, info: LSelectInfo) -> 
             safe(lselect_lateral, state, alloc.ken_no)
 
 
-def _line_skip(state: KensaState, ken_no: str, *, at_butt: bool) -> None:
+def _line_skip(state: KensaState, ken_no: str, hi: bool) -> None:
     """LSelect の `LineSkip:` から薄板の Case の終わりまで(FormRelat:2897-3007)。"""
     state.at_butt_caption = "厚2ヵ所"
     state.at_count = "厚4ヵ所検査中"
-    if ken_no != "T" and at_butt:
+    if ken_no != "T" and not hi:
         state.at_butt_visible = True
-    _thin_yama_captions(state, ken_no, with_ok=True, at_butt=at_butt)
+    _thin_yama_captions(state, ken_no, with_ok=True, hi=hi)
     if not state.yama_visible:
         _caps(state, S="S", U="U", C="2", D="D", E="E", FS="S", FU="U", FC="2", FD="D", FE="E",
               OPS1="S", OPS2="U", OPS3="2", OPS4="D", OPS5="E", OPE1="S", OPE2="U", OPE3="2", OPE4="D", OPE5="E")
@@ -1321,7 +1376,7 @@ def yama_change(state: KensaState, hooks: Hooks, msgs: Optional[list[Message]] =
         return
     else:
         state.yama_tag = "別フォーム"
-        msgs.append(Message("別フォームで検査してください", ERROR, source="UF1:2266"))
+        msgs.append(Message(OTHER_FORM, ERROR, source="UF1:2266"))
         return
 
     if y == "4":
@@ -1372,6 +1427,7 @@ def yama_change(state: KensaState, hooks: Hooks, msgs: Optional[list[Message]] =
         if state.load != Switch.OFF:
             inspection_select(state, "表示", hooks)
     # skipSmisei:
+    fit_extras(state)
     hooks.initial_setting(state)
     hooks.user_form_click(state)
     if state.load != Switch.OFF:

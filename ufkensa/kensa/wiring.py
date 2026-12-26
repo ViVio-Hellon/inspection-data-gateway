@@ -1140,6 +1140,8 @@ class RealHooks(Hooks):
         for k, v in ch.enabled.items():
             put(state, k + ".Enabled", v)
         apply_values(state, ch.values)
+        state.cache.right_need = need_right
+        layout.fit_extras(state)
 
     def load_text(self, state: KensaState, n: str = "") -> None:
         r = records.load_text(self.store, state.lname, n, current_option=state.work)
@@ -1171,6 +1173,11 @@ class RealHooks(Hooks):
                 layout.inspection_select(state, args[0], self)
             elif name == "SlabSet":
                 layout.slab_set(state, self)
+            elif name == "SmallNumberCount履歴":
+                # 履歴には検査回数が無いので、厚が入っている最後の位置を枚数とみなす
+                n = max((i for i, p in enumerate("SUCDE", 1) if state.ctl(p + "1").value != ""), default=0)
+                if n and state.work_caption.get("厚板") == "H" and state.is_work("少枚数"):
+                    self.small_number_count(state, n)
             elif name == "SmallNumberCount判定":
                 # SaveLoad:2914-2927。ATU が空なら th = 0(呼ぶか否かは ATU に関係しない)
                 th = grid.small_count_th(state, self.calculate_sheets)
