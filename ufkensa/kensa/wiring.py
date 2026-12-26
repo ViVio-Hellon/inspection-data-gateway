@@ -1140,6 +1140,8 @@ class RealHooks(Hooks):
         for k, v in ch.enabled.items():
             put(state, k + ".Enabled", v)
         apply_values(state, ch.values)
+        state.cache.right_need = need_right
+        layout.fit_extras(state)
 
     def load_text(self, state: KensaState, n: str = "") -> None:
         r = records.load_text(self.store, state.lname, n, current_option=state.work)

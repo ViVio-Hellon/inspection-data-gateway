@@ -69,6 +69,8 @@ class Pattern:
             p.sheets = max(1, min(5, int(d["sheets"])))
         if p.work not in WORKS:
             raise ValueError(f"作業が違います: {p.work}")
+        if WORKS[p.work][0] in layout.NO_EXTRAS:              # スラブ・耳付は測らない(2026-12-26)
+            p.lateral = p.right = False
         return p
 
     def label(self) -> str:
@@ -83,8 +85,9 @@ class Pattern:
             parts.append("厚4ヵ所")
         elif name == "少枚数":
             parts.append(f"{self.sheets}枚")
-        parts += [f"ラテラル{'有' if self.lateral else '無'}", f"直角度{'有' if self.right else '無'}",
-                  f"フリー反り{'有' if self.free else '無'}"]
+        if name not in layout.NO_EXTRAS:
+            parts += [f"ラテラル{'有' if self.lateral else '無'}", f"直角度{'有' if self.right else '無'}"]
+        parts += [f"フリー反り{'有' if self.free else '無'}"]
         return "・".join(parts)
 
 
@@ -281,6 +284,8 @@ def all_patterns() -> list[Pattern]:
             base = [Pattern(work=work)]
         for b in base:
             for lat, right, free in flags:
+                if name in layout.NO_EXTRAS and (lat or right):
+                    continue
                 out.append(Pattern(b.work, b.yama, b.at, b.inspe, lat, right, free, b.sheets))
     return out
 
@@ -289,5 +294,6 @@ def options() -> dict[str, Any]:
     return {"works": list(WORKS), "yama": list(YAMA), "at": [{"v": "4", "label": "厚4ヵ所"}, {"v": "2", "label": "厚2ヵ所"}],
             "inspe": [{"v": "ge26", "label": "検入≧26"}, {"v": "le25", "label": "検入≦25"}],
             "thin": [w for w, t in WORKS.items() if t[0] == "薄板"], "fixed4": [w for w, t in WORKS.items() if t[0] == "薄板" and t[1] == "T"],
+            "plain": [w for w, t in WORKS.items() if t[0] in layout.NO_EXTRAS],
             "small": [w for w, t in WORKS.items() if t[0] == "少枚数"],
             "total": len(all_patterns())}

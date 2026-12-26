@@ -1575,6 +1575,12 @@ function smpFields() {
   // 検番 T は 厚4ヵ所 固定・検入の選択なし。検入は 1・2 山だけ
   const fixed = k === "thin" && (SMP.fixed4 || []).includes($("smpWork").value);
   if (fixed) $("smpAt").closest("label").hidden = true;
+  // スラブ・耳付は ラテラルボー・直角度 を測らない(選べないように消す)
+  const plain = (SMP.plain || []).includes($("smpWork").value);
+  for (const id of ["smpLateral", "smpRight"]) {
+    $(id).closest("label").hidden = plain;
+    if (plain) $(id).checked = false;
+  }
   if (fixed || Number($("smpYama").value) > 2) $("smpInspe").closest("label").hidden = true;
 }
 function smpPattern() {
@@ -1646,7 +1652,7 @@ function smpScreen(sc) {
     sc.tolerance.lateral_text ? `ラテラル公差 ${sc.tolerance.lateral_text}` : "",
     sc.tolerance.taik ? `直角度等級 ${sc.tolerance.taik}` : "",
   ].filter(Boolean).join(" ・ ");
-  return [el("p", "smp__facts", facts), t];
+  return [el("p", "smp__facts", facts), t, el("p", "muted maint__small", "枠の無い所は、測らない所です(測定画面にも欄を出しません)。")];
 }
 async function smpMake(pattern) {
   $("smpProb").hidden = true;

@@ -15,7 +15,7 @@ from . import paths, vbx
 from .model import FormTag, NORMAL, Switch, THICK_ROWS, bh_name, diag_name, kou_name, lateral_name, thick_format, visual_under_name, visual_up_name
 from .flow import ERROR, INFO, Message
 from . import size_thresholds
-from .grid import (OTHER_FORM, WORKS, Hooks, KensaState, ken_flags, small_count_th, typed_cmp,
+from .grid import (OTHER_FORM, POSITIONS, WORKS, Hooks, KensaState, ken_flags, small_count_th, typed_cmp,
                    variant_eq)
 
 #: VBA の On Error Resume Next で飛ばされる実行時エラーに当たる Python の例外
@@ -472,6 +472,7 @@ def inspe_butt_click(state: KensaState, hooks: Hooks) -> None:
             inspection_select(state, "表示", hooks)
         elif size_thresholds.is_le(state.inspe_butt_caption):
             inspection_select(state, "非表示", hooks)
+        fit_extras(state)
     except VBA_ERRORS as _vba_e:
         vba_swallow(_vba_e, "layout.py inspe_butt_click")
         pass
@@ -532,6 +533,35 @@ def _small_positions(state: KensaState) -> Optional[tuple[str, ...]]:
     return used if 0 < len(used) < len(FIVE) else None
 
 
+#: 直角度・ラテラルボーを測らない作業(VBA も帳票に列を作らない: Print:1046「耳付き、スラブの際も不要」)
+NO_EXTRAS = ("スラブ", "極厚")
+
+
+def fit_extras(state: KensaState) -> None:
+    """2026-12-26(現場の声): 測らない位置に、直角度・ラテラルボーの入力欄を出さない(不要なのに測るおそれ)。
+
+    - スラブ・極厚(耳付き): どちらも出さない(出しても帳票に載らなかった)
+    - 直角度: 対角を測る位置だけ / ラテラルボー: 幅・丈を測る位置だけ(検入≦25 で消えた位置に残っていた)
+    値が入っている欄は残す(消すと、見えない値が残る)。作業が未選択(強制描写・新規)のときは触らない。
+    """
+    if state.work not in ("厚板", "薄板", "少枚数") + NO_EXTRAS:
+        return
+    none = state.work in NO_EXTRAS
+    if none:
+        state.cache.right_need = False
+    right = state.cache.right_need
+    for p in POSITIONS:
+        c = state.diag_kou.get(p)
+        if c is not None:
+            _show(state, kou_name(p), (right and state.diag[p].visible) or (c.visible and c.value != ""))
+        c = state.lateral.get(p)
+        if c is not None and c.visible and c.value == "" and (none or not state.ctl(p + "5").visible):
+            _show(state, lateral_name(p), False)
+    if none:
+        _show(state, "L10", any(c.visible for c in state.diag_kou.values()))
+        _show(state, "L11", any(c.visible for c in state.lateral.values()))
+
+
 def right_need_display(state: KensaState, n: str) -> None:
     """2026-12-03(現場の決まり): 品質基準「ラテフリ直角」で直角度「要」なら、直角度の欄(L10・DiagXKou)を開く。
 
@@ -544,6 +574,7 @@ def right_need_display(state: KensaState, n: str) -> None:
     for p in FIVE:
         if state.diag[p].visible:                    # 対角を測る位置だけ(対角の無い位置に直角度は無い)
             _show(state, kou_name(p), True)
+    fit_extras(state)
 
 
 def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
@@ -591,6 +622,7 @@ def lselect_lateral(state: KensaState, n: str, count: str = "") -> None:
             used = used[:max(1, int(vbx.val(sheets)))]
         for p in FIVE:
             _show(state, lateral_name(p), p in used or state.ctl(lateral_name(p)).value != "")
+    fit_extras(state)
 
 
 @dataclass
@@ -759,6 +791,7 @@ def lselect(state: KensaState, n: str, hooks: Hooks, skip_db_check: bool = False
         _lselect_diag(state, n, hooks, with_ok, fix_jump)
         if not skip_db_check:
             _lselect_allocations(state, hooks, info)
+        fit_extras(state)
     finally:
         state.blind_message = ""                         # frameblindfold("通常")。途中で止まっても目隠しを残さない
     return info
@@ -1394,6 +1427,7 @@ def yama_change(state: KensaState, hooks: Hooks, msgs: Optional[list[Message]] =
         if state.load != Switch.OFF:
             inspection_select(state, "表示", hooks)
     # skipSmisei:
+    fit_extras(state)
     hooks.initial_setting(state)
     hooks.user_form_click(state)
     if state.load != Switch.OFF:

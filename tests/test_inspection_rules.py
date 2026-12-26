@@ -87,6 +87,34 @@ class InspectionRulesTest(unittest.TestCase):
                     input_router.receive(s, "#L1000.0", h)
                 self.assertIn("全ヵ所", cm.exception.text)
 
+    def test_extras_only_where_measured(self) -> None:
+        """2026-12-26: 直角度は対角の位置だけ、ラテラルボーは幅の位置だけ。スラブ・耳付はどちらも無し(見本の全組み合わせ)。"""
+        seen = 0
+        for p in ps.all_patterns():
+            if p.free or not (p.lateral and p.right):
+                continue
+            with self.subTest(p.label()):
+                s, _h = ps.build_state(p)
+                width = {q for q in POS if s.ctl(q + "5").visible}
+                self.assertEqual({q for q in POS if s.diag_kou[q].visible}, {q for q in POS if s.diag[q].visible})
+                self.assertEqual({q for q in POS if s.lateral[q].visible}, width)
+                seen += 1
+        self.assertGreater(seen, 50)
+        for work in ("スラブ", "耳付(極厚)"):
+            s, _h = ps.build_state(ps.Pattern(work=work, lateral=True, right=True))
+            self.assertFalse(any(c.visible for c in (*s.diag_kou.values(), *s.lateral.values())), work)
+            self.assertFalse(s.ctl("L10").visible or s.ctl("L11").visible, work)
+            self.assertFalse(s.cache.right_need)
+
+    def test_25_toggle_brings_back(self) -> None:
+        s, h = ps.build_state(ps.Pattern(work="N(薄板)", lateral=True, right=True))
+        shown = lambda d: "".join(q for q in POS if d[q].visible)                      # noqa: E731
+        self.assertEqual((shown(s.diag_kou), shown(s.lateral)), ("SCE", "SCE"))
+        layout.inspe_butt_click(s, h)
+        self.assertEqual((shown(s.diag_kou), shown(s.lateral)), ("SE", "SE"))
+        layout.inspe_butt_click(s, h)
+        self.assertEqual((shown(s.diag_kou), shown(s.lateral)), ("SCE", "SCE"))
+
     def test_samples_only_selectable(self) -> None:
         t = [p for p in ps.all_patterns() if p.work == "T(薄板)"]
         self.assertEqual({(p.at, p.inspe) for p in t}, {("4", "ge26")})
